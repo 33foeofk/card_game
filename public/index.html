@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡牌对战 - 联机版</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{
+            font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+            background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);
+            min-height:100vh;color:#eee;display:flex;justify-content:center;align-items:center;
+        }
+        .container{width:100%;max-width:500px;padding:20px}
+        body.desktop .container{max-width:900px;padding:30px}
+        .panel{
+            background:rgba(255,255,255,0.08);border-radius:16px;padding:24px;
+            backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1);
+        }
+        body.desktop .panel{padding:32px}
+        h1{text-align:center;font-size:28px;margin-bottom:8px;
+            background:linear-gradient(135deg,#f7971e,#ffd200);
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        body.desktop h1{font-size:36px}
+        .subtitle{text-align:center;color:#888;margin-bottom:24px;font-size:14px}
+        body.desktop .subtitle{font-size:16px}
+        .btn{
+            display:block;width:100%;padding:14px;margin:10px 0;border:none;
+            border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;transition:all .2s;
+        }
+        body.desktop .btn{padding:16px;font-size:18px}
+        .btn:hover{transform:translateY(-1px)} .btn:active{transform:scale(.98)}
+        .btn-primary{background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a2e}
+        .btn-secondary{background:rgba(255,255,255,0.1);color:#eee;border:1px solid rgba(255,255,255,0.2)}
+        .btn-danger{background:linear-gradient(135deg,#e74c3c,#c0392b);color:#fff}
+        .btn-success{background:linear-gradient(135deg,#27ae60,#2ecc71);color:#fff}
+        .btn-sm{padding:8px 16px;font-size:13px;width:auto;display:inline-block;margin:4px}
+        .status{text-align:center;padding:12px;background:rgba(255,255,255,0.05);border-radius:8px;margin:12px 0;font-size:14px}
+        .status.waiting{color:#ffd200} .status.error{color:#e74c3c} .status.success{color:#2ecc71}
+        .hidden{display:none}
+
+        /* 顶部栏 */
+        .top-bar{display:none;justify-content:space-between;align-items:center;padding:8px 16px;background:rgba(255,255,255,0.05);border-radius:10px;margin-bottom:16px;font-size:13px;flex-wrap:wrap;gap:8px}
+        .top-bar.active{display:flex}
+        .top-bar .welcome{color:#ffd200}
+        .top-bar .info{color:#888;font-size:12px}
+        .top-bar .logout-btn{background:none;border:1px solid rgba(255,255,255,0.2);color:#888;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+        .top-bar .logout-btn:hover{color:#e74c3c;border-color:#e74c3c}
+        .datetime-display{color:#888;font-size:12px}
+        .fullscreen-btn{background:none;border:1px solid rgba(255,255,255,0.15);color:#888;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+        .fullscreen-btn:hover{color:#ffd200;border-color:#ffd200}
+        body.desktop .top-bar{font-size:14px;padding:10px 20px}
+
+        /* 用户状态卡 */
+        .user-status{margin-bottom:16px}
+        .stat-row{display:flex;justify-content:space-around;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+        .stat-item{text-align:center;min-width:60px}
+        .stat-item .val{font-size:20px;font-weight:700} .stat-item .lbl{font-size:11px;color:#888}
+        .exp-bar-wrap{height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;margin:4px 0}
+        .exp-bar{height:100%;background:linear-gradient(90deg,#f7971e,#ffd200);border-radius:4px;transition:width .5s}
+        .arena-select{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+        .arena-option{padding:8px 14px;border-radius:8px;border:2px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.05);cursor:pointer;font-size:13px;text-align:center;transition:.2s;color:#888}
+        .arena-option.active{border-color:#ffd200;color:#ffd200;background:rgba(255,210,0,0.1)}
+        .arena-option.locked{opacity:.4;cursor:not-allowed}
+        .arena-option:hover:not(.locked){border-color:#ffd200}
+        /* 属性升级 */
+        .attr-panel{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px;margin:8px 0}
+        .attr-panel .title{font-size:13px;color:#aaa;margin-bottom:8px}
+        .attr-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+        .attr-row:last-child{border-bottom:none}
+        .attr-row .name{font-size:13px;color:#ccc;min-width:50px}
+        .attr-row .val{font-size:12px;color:#f0883e;margin:0 8px}
+        .attr-row .cost{font-size:11px;color:#8b949e;margin-right:8px}
+        .attr-upgrade-btn{padding:3px 10px;border-radius:5px;border:1px solid #3fb950;background:rgba(63,185,80,0.1);color:#3fb950;cursor:pointer;font-size:11px;transition:.2s}
+        .attr-upgrade-btn:hover{background:rgba(63,185,80,0.2)}
+        #dmgTestResult .dmg-line{padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+        #dmgTestResult .dmg-val{color:#f0883e;font-weight:700}
+        #dmgTestResult .dmg-bonus{color:#3fb950}
+
+        /* 抽卡 */
+        .gacha-panel{text-align:center;margin:12px 0}
+        .gacha-result{animation:popIn .4s ease}
+        @keyframes popIn{0%{transform:scale(.5);opacity:0}80%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+        .gacha-card{display:inline-block;padding:20px;border-radius:16px;margin:8px;min-width:120px}
+        .gacha-emoji{font-size:48px}.gacha-name{font-size:18px;font-weight:700;margin:4px 0}
+        .gacha-quality{font-size:12px}
+
+        /* 卡牌收藏 */
+        .card-collection{max-height:300px;overflow-y:auto}
+        .card-item{display:flex;align-items:center;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:10px;margin:6px 0;gap:10px}
+        .card-item .ci-emoji{font-size:28px;width:36px;text-align:center}
+        .card-item .ci-name{font-weight:600;flex:1}
+        .card-item .ci-quality{font-size:11px;padding:2px 8px;border-radius:8px}
+        .card-item .ci-arena{font-size:11px;color:#888}
+
+        /* 选牌界面 */
+        .card-pick{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap;max-height:60vh;overflow-y:auto;padding:4px}
+        .card-pick-item{padding:8px 6px;background:rgba(255,255,255,0.06);border:2px solid rgba(255,255,255,0.1);border-radius:10px;text-align:center;cursor:pointer;transition:.2s;flex:0 0 calc(33.33% - 8px);min-width:70px}
+        .card-pick-item:hover{border-color:#ffd200;background:rgba(255,210,0,0.08)}
+        .card-pick-item.selected{border-color:#3fb950;background:rgba(63,185,80,0.15)}
+        .card-pick-emoji{font-size:24px}
+        .card-pick-name{font-size:12px;font-weight:600;margin:2px 0}
+        .card-pick-desc{font-size:10px;color:#888}
+        body.desktop .card-pick{max-height:70vh}
+        body.desktop .card-pick-item{padding:10px 8px;flex:0 0 calc(25% - 8px)}
+        body.desktop .card-pick-emoji{font-size:28px}
+        body.desktop .card-pick-name{font-size:14px}
+        body.desktop .card-pick-desc{font-size:11px}
+
+        /* 游戏界面 */
+        .game-area{display:none}
+        .game-area.active{display:block}
+        .player-info{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(255,255,255,0.06);border-radius:12px;margin:8px 0}
+        .player-info.self{border-left:4px solid #2ecc71}
+        .player-info.opponent{border-left:4px solid #e74c3c}
+        .player-name{font-weight:600;font-size:14px}
+        .tag{font-size:11px;padding:2px 8px;border-radius:10px;margin-left:4px}
+        .tag-you{background:rgba(46,204,113,0.2);color:#2ecc71}
+        .tag-opponent{background:rgba(231,76,60,0.2);color:#e74c3c}
+        .tag-arena{background:rgba(255,210,0,0.15);color:#ffd200}
+        .hp-bar-wrap{flex:1;margin:0 12px;height:20px;background:rgba(255,255,255,0.1);border-radius:10px;overflow:hidden}
+        .hp-bar{height:100%;border-radius:10px;transition:width .5s}
+        .hp-bar.green{background:linear-gradient(90deg,#27ae60,#2ecc71)}
+        .hp-bar.yellow{background:linear-gradient(90deg,#f39c12,#f1c40f)}
+        .hp-bar.red{background:linear-gradient(90deg,#e74c3c,#c0392b)}
+        .hp-text{font-size:14px;font-weight:700;min-width:50px;text-align:right}
+        body.desktop .hp-text{font-size:16px}
+        .turn-indicator{text-align:center;padding:10px;margin:12px 0;border-radius:8px;font-size:14px;font-weight:600}
+        .turn-indicator.my-turn{background:rgba(46,204,113,0.15);color:#2ecc71}
+        .turn-indicator.opponent-turn{background:rgba(231,76,60,0.15);color:#e74c3c}
+        body.desktop .turn-indicator{font-size:16px;padding:14px}
+
+        .cards{display:flex;gap:12px;margin:16px 0}
+        body.desktop .cards{gap:20px}
+        .card{
+            flex:1;padding:20px 12px;background:rgba(255,255,255,0.08);
+            border:2px solid rgba(255,255,255,0.1);border-radius:14px;text-align:center;
+            cursor:pointer;transition:.2s;
+        }
+        body.desktop .card{padding:28px 16px}
+        .card:hover{border-color:#ffd200;background:rgba(255,210,0,0.1);transform:translateY(-3px)}
+        .card:active{transform:scale(.95)}
+        .card.disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+        .card-emoji{font-size:40px;margin-bottom:8px}
+        body.desktop .card-emoji{font-size:52px}
+        .card-name{font-weight:700;font-size:16px;margin-bottom:4px}
+        body.desktop .card-name{font-size:20px}
+        .card-desc{font-size:12px;color:#999}
+        body.desktop .card-desc{font-size:14px}
+
+        .log-area{margin-top:16px;max-height:200px;overflow-y:auto;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;font-size:13px}
+        body.desktop .log-area{max-height:300px;font-size:14px}
+        .log-entry{padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+        .log-entry:last-child{border-bottom:none}
+
+        .game-over-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:100}
+        .game-over-overlay.active{display:flex}
+        .game-over-panel{background:#1a1a2e;border:2px solid rgba(255,255,255,0.2);border-radius:20px;padding:40px;text-align:center}
+        .game-over-emoji{font-size:60px;margin-bottom:16px}
+        .game-over-title{font-size:28px;font-weight:700;margin-bottom:8px}
+        .game-over-subtitle{color:#888;margin-bottom:24px}
+
+        .room-id-display{text-align:center;font-size:20px;font-weight:700;letter-spacing:3px;padding:8px;background:rgba(255,255,255,0.05);border-radius:8px;margin:12px 0;color:#ffd200}
+        body.desktop .room-id-display{font-size:24px}
+        .input-group{display:flex;gap:8px;margin:12px 0}
+        .input-group input{flex:1;padding:12px;border:1px solid rgba(255,255,255,0.2);border-radius:10px;background:rgba(255,255,255,0.05);color:#eee;font-size:16px;text-align:center;letter-spacing:2px;text-transform:uppercase}
+        .divider{display:flex;align-items:center;margin:20px 0;color:#666;font-size:13px}
+        .divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.1)}
+        .divider span{padding:0 12px}
+
+        /* 登录 */
+        .auth-container{display:flex;justify-content:center;align-items:center;min-height:100vh}
+        .auth-panel{background:rgba(255,255,255,0.08);border-radius:16px;padding:32px;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1);width:100%;max-width:380px}
+        body.desktop .auth-panel{max-width:440px;padding:40px}
+        .auth-panel h1{font-size:28px;margin-bottom:4px}
+        body.desktop .auth-panel h1{font-size:36px}
+        .auth-panel .subtitle{text-align:center;color:#888;margin-bottom:24px;font-size:14px}
+        .auth-panel .form-group{margin-bottom:14px}
+        .auth-panel label{display:block;font-size:13px;color:#aaa;margin-bottom:6px}
+        .auth-panel input{width:100%;padding:12px 14px;border:1px solid rgba(255,255,255,0.2);border-radius:10px;background:rgba(255,255,255,0.06);color:#eee;font-size:15px;outline:none}
+        body.desktop .auth-panel input{padding:14px;font-size:17px}
+        .auth-panel input:focus{border-color:#ffd200}
+        .auth-error{color:#e74c3c;font-size:13px;text-align:center;min-height:18px;margin:4px 0}
+        .auth-tabs{display:flex;margin-bottom:20px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.15)}
+        .auth-tab{flex:1;padding:10px;text-align:center;cursor:pointer;font-size:14px;font-weight:600;background:rgba(255,255,255,0.04);color:#888;transition:.2s;border:none}
+        body.desktop .auth-tab{padding:12px;font-size:16px}
+        .auth-tab.active{background:rgba(255,210,0,0.15);color:#ffd200}
+
+        /* Admin */
+        .admin-btn{position:fixed;bottom:16px;right:16px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#888;font-size:12px;cursor:pointer;z-index:150;transition:.2s}
+        .admin-btn:hover{background:rgba(255,255,255,0.15);color:#ffd200;border-color:#ffd200}
+        .admin-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:200}
+        .admin-overlay.active{display:flex}
+        .admin-panel{background:#1a1a2e;border:2px solid rgba(255,255,255,0.2);border-radius:16px;padding:32px;text-align:center;min-width:280px}
+        .admin-panel h2{font-size:20px;margin-bottom:16px;color:#ffd200}
+        .admin-panel input{width:100%;padding:12px;border:1px solid rgba(255,255,255,0.3);border-radius:10px;background:rgba(255,255,255,0.08);color:#eee;font-size:16px;text-align:center;margin-bottom:12px;outline:none}
+        .admin-panel input:focus{border-color:#ffd200}
+
+        /* 覆盖层 */
+        .modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.75);justify-content:center;align-items:center;z-index:180}
+        .modal-overlay.active{display:flex}
+        .modal-panel{background:#1a1a2e;border:2px solid rgba(255,255,255,0.15);border-radius:16px;padding:24px;max-width:420px;width:90%;max-height:80vh;overflow-y:auto}
+        .modal-panel h2{font-size:20px;margin-bottom:16px;text-align:center}
+
+        @media(max-width:400px){.container{padding:12px}.card-emoji{font-size:30px}.card{padding:14px 8px}.card-pick-item{min-width:60px;padding:10px 6px}}
+
+        /* 赛季公告 */
+        .season-banner{
+            background:linear-gradient(135deg,rgba(255,210,0,0.12),rgba(247,151,30,0.08));
+            border:1px solid rgba(255,210,0,0.25);border-radius:12px;padding:12px 16px;margin-bottom:16px;text-align:center;
+        }
+        .season-banner .season-title{font-size:15px;font-weight:700;color:#ffd200;margin-bottom:4px}
+        .season-banner .season-desc{font-size:12px;color:#aaa;line-height:1.6}
+        .season-banner .season-countdown{font-size:13px;color:#f7971e;margin-top:6px;font-weight:600}
+        .season-banner .season-rewards{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+        .season-reward-tag{padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600}
+        .season-reward-tag.bronze{background:rgba(205,127,50,0.2);color:#cd7f32}
+        .season-reward-tag.silver{background:rgba(192,192,192,0.2);color:#c0c0c0}
+        .season-reward-tag.gold{background:rgba(255,210,0,0.15);color:#ffd200}
+        .season-reward-tag.diamond{background:rgba(185,242,255,0.15);color:#b9f2ff}
+        body.desktop .season-banner{padding:16px 24px}
+        body.desktop .season-banner .season-title{font-size:17px}
+        body.desktop .season-banner .season-desc{font-size:13px}
+
+        /* ===== 聊天弹窗 ===== */
+        .chat-overlay{
+            display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+            background:rgba(0,0,0,0.8);justify-content:center;align-items:center;z-index:250;
+            overscroll-behavior:contain;touch-action:none;
+        }
+        .chat-overlay.active{display:flex}
+        .chat-window{
+            background:#1a1a2e;border:2px solid rgba(108,92,231,0.4);
+            border-radius:16px;width:700px;max-width:95vw;height:75vh;max-height:600px;
+            display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 40px rgba(108,92,231,0.2);
+            overscroll-behavior:contain;
+        }
+        .chat-win-header{
+            display:flex;align-items:center;justify-content:space-between;
+            padding:14px 20px;background:rgba(108,92,231,0.15);
+            border-bottom:1px solid rgba(108,92,231,0.2);
+        }
+        .chat-win-title{font-size:16px;font-weight:700;color:#a29bfe}
+        .chat-win-header .chat-win-actions{display:flex;gap:8px;align-items:center}
+        .chat-win-header select,.chat-win-header button{
+            background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);
+            color:#ccc;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;
+        }
+        .chat-win-header select:hover,.chat-win-header button:hover{background:rgba(255,255,255,0.14)}
+        .chat-win-header .chat-close{font-size:20px;background:none;border:none;color:#888;cursor:pointer;padding:2px 6px}
+        .chat-win-header .chat-close:hover{color:#ff4757}
+        .chat-win-msgs{
+            flex:1;min-height:0;overflow-y:auto;padding:14px 18px;
+            display:flex;flex-direction:column;gap:6px;
+            overscroll-behavior:contain;
+        }
+        .chat-win-msgs::-webkit-scrollbar{width:4px}
+        .chat-win-msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+        .chat-win-input{
+            display:flex;gap:8px;padding:12px 16px;
+            border-top:1px solid rgba(255,255,255,0.08);
+        }
+        .chat-win-input input{
+            flex:1;background:rgba(255,255,255,0.06);
+            border:1px solid rgba(255,255,255,0.12);border-radius:10px;
+            padding:10px 14px;color:#eee;font-size:14px;outline:none;
+        }
+        .chat-win-input input:focus{border-color:rgba(108,92,231,0.5)}
+        .chat-win-input button{
+            background:linear-gradient(135deg,#6c5ce7,#a29bfe);
+            border:none;color:#fff;border-radius:10px;padding:10px 20px;
+            font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;
+        }
+        .chat-win-input button:hover{opacity:0.9}
+
+        /* 设置面板 */
+        .chat-settings{
+            display:none;padding:12px 18px;border-top:1px solid rgba(255,255,255,0.08);
+            background:rgba(0,0,0,0.2);gap:10px;align-items:center;flex-wrap:wrap;
+        }
+        .chat-settings.active{display:flex}
+        .chat-settings label{font-size:12px;color:#888;white-space:nowrap}
+        .chat-settings input[type=color]{
+            width:28px;height:28px;border:none;border-radius:4px;cursor:pointer;background:none;padding:0;
+        }
+        .chat-settings input[type=range]{width:80px}
+        .chat-settings .setting-val{font-size:11px;color:#aaa;min-width:28px}
+
+        /* 我的房间管理面板 */
+        .my-rooms-panel{
+            display:none;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);
+            background:rgba(108,92,231,0.04);max-height:200px;overflow-y:auto;
+        }
+        .my-rooms-panel.active{display:block}
+        .my-rooms-panel::-webkit-scrollbar{width:4px}
+        .my-rooms-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:2px}
+        .my-rooms-panel h4{font-size:12px;color:#a29bfe;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+        .my-room-item{
+            display:flex;align-items:center;justify-content:space-between;
+            padding:7px 10px;border-radius:8px;margin-bottom:3px;
+            background:rgba(255,255,255,0.03);font-size:12px;color:#ccc;
+        }
+        .my-room-item:hover{background:rgba(255,255,255,0.06)}
+        .my-room-item .room-info{flex:1;min-width:0}
+        .my-room-item .room-name-text{font-weight:600;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .my-room-item .room-meta{font-size:10px;color:#666;margin-top:2px}
+        .my-room-item .room-actions{display:flex;gap:4px;flex-shrink:0}
+        .my-room-item .room-actions button{
+            font-size:10px;padding:3px 8px;border-radius:4px;cursor:pointer;
+            border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#aaa;
+        }
+        .my-room-item .room-actions button:hover{background:rgba(255,255,255,0.14);color:#fff}
+        .my-room-item .room-actions .btn-enter{color:#3fb950;border-color:rgba(63,185,80,0.3)}
+        .my-room-item .room-actions .btn-enter:hover{background:rgba(63,185,80,0.15)}
+        .my-room-item .room-actions .btn-del{color:#ff7675;border-color:rgba(255,71,87,0.3)}
+        .my-room-item .room-actions .btn-del:hover{background:rgba(255,71,87,0.15)}
+
+        /* 创建私人聊天室弹窗 */
+        .chat-create-panel{
+            display:none;padding:20px;text-align:center;
+        }
+        .chat-create-panel.active{display:block}
+        .chat-create-panel input{
+            width:100%;background:rgba(255,255,255,0.06);
+            border:1px solid rgba(255,255,255,0.12);border-radius:10px;
+            padding:10px 14px;color:#eee;font-size:14px;outline:none;margin-bottom:10px;text-align:center;
+        }
+        .chat-create-panel input:focus{border-color:rgba(108,92,231,0.5)}
+        .chat-create-panel .btn-row{display:flex;gap:8px}
+        .chat-create-panel .btn-row button{flex:1}
+
+        /* 语音设置 */
+        .voice-panel{
+            display:none;padding:14px 18px;border-top:1px solid rgba(255,255,255,0.08);
+            background:rgba(0,0,0,0.25);gap:12px;flex-direction:column;
+        }
+        .voice-panel.active{display:flex}
+        .voice-panel .voice-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+        .voice-panel label{font-size:12px;color:#aaa;white-space:nowrap;min-width:60px}
+        .voice-panel select,.voice-panel button{
+            background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);
+            color:#ccc;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;
+        }
+        .voice-panel select:hover,.voice-panel button:hover{background:rgba(255,255,255,0.14)}
+        .voice-mode-btn{padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.05);color:#888}
+        .voice-mode-btn.active{background:rgba(108,92,231,0.3);border-color:rgba(108,92,231,0.5);color:#a29bfe}
+        .voice-status{font-size:11px;color:#666;text-align:center}
+        .voice-status.active{color:#3fb950}
+        .voice-status.speaking{color:#ffd200;animation:pulse 1s infinite}
+        .btn-voice{
+            background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);
+            color:#aaa;border-radius:6px;padding:5px 8px;font-size:13px;cursor:pointer;transition:.2s;
+        }
+        .btn-voice:hover{color:#a29bfe;border-color:rgba(108,92,231,0.4)}
+        .btn-voice.active{background:rgba(108,92,231,0.3);border-color:rgba(108,92,231,0.5);color:#a29bfe}
+        .btn-delete-room{
+            background:none;border:none;color:#666;cursor:pointer;font-size:14px;padding:2px 6px;
+            display:none;
+        }
+        .btn-delete-room:hover{color:#ff4757}
+        .btn-delete-room.visible{display:inline}
+        .btn-members{
+            background:none;border:none;color:#888;cursor:pointer;font-size:13px;padding:2px 6px;
+            display:none;
+        }
+        .btn-members:hover{color:#58a6ff}
+        .btn-members.visible{display:inline}
+
+        /* 成员列表面板 */
+        .members-panel{
+            display:none;padding:12px 18px;border-top:1px solid rgba(255,255,255,0.08);
+            background:rgba(0,0,0,0.2);max-height:180px;overflow-y:auto;
+        }
+        .members-panel.active{display:block}
+        .members-panel h4{font-size:12px;color:#888;margin-bottom:8px}
+        .member-item{
+            display:flex;align-items:center;justify-content:space-between;
+            padding:5px 8px;border-radius:6px;font-size:12px;color:#ccc;
+        }
+        .member-item:hover{background:rgba(255,255,255,0.04)}
+        .member-item .member-name{flex:1}
+        .member-item .member-tag{font-size:10px;padding:1px 6px;border-radius:8px}
+        .member-item .member-tag.owner{background:rgba(255,210,0,0.15);color:#ffd200}
+        .member-item .member-tag.self{background:rgba(63,185,80,0.15);color:#3fb950}
+        .btn-kick{
+            background:rgba(255,71,87,0.15);border:1px solid rgba(255,71,87,0.3);
+            color:#ff7675;border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;
+        }
+        .btn-kick:hover{background:rgba(255,71,87,0.3)}
+        .chat-room-info{
+            padding:10px 16px;background:rgba(108,92,231,0.1);
+            border-radius:8px;margin-bottom:10px;font-size:13px;color:#a29bfe;word-break:break-all;
+        }
+
+        /* 大厅聊天大按钮 */
+        .btn-chat-big{
+            display:block;width:100%;padding:16px;margin:10px 0;
+            background:linear-gradient(135deg,rgba(108,92,231,0.2),rgba(162,155,254,0.1));
+            border:2px solid rgba(108,92,231,0.3);border-radius:14px;
+            font-size:18px;font-weight:700;color:#a29bfe;cursor:pointer;
+            transition:all .2s;text-align:center;
+        }
+        .btn-chat-big:hover{
+            background:linear-gradient(135deg,rgba(108,92,231,0.35),rgba(162,155,254,0.2));
+            border-color:rgba(108,92,231,0.6);transform:translateY(-1px);
+            box-shadow:0 4px 20px rgba(108,92,231,0.25);
+        }
+    </style>
+</head>
+<body>
+    <script>
+        (function(){
+            var p=new URLSearchParams(window.location.search);
+            if(p.get('device')==='desktop')document.body.classList.add('desktop');
+        })();
+    </script>
+
+    <!-- 登录 -->
+    <div id="authScreen" class="auth-container">
+        <div class="auth-panel">
+            <h1>⚔️ 卡牌对战</h1>
+            <p class="subtitle">竞技场 · 金币抽卡 · 联机对战</p>
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">登录</button>
+                <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">注册</button>
+            </div>
+            <div class="form-group"><label>账号</label><input type="text" id="authUsername" placeholder="请输入账号" autocomplete="username"></div>
+            <div class="form-group"><label>密码</label><input type="password" id="authPassword" placeholder="请输入密码" autocomplete="current-password" onkeydown="if(event.key==='Enter')doAuth()"></div>
+            <div id="authError" class="auth-error"></div>
+            <button class="btn btn-primary" id="authBtn" onclick="doAuth()">登录</button>
+        </div>
+    </div>
+
+    <!-- 游戏主界面 -->
+    <div id="gameScreen" style="display:none">
+    <div class="container">
+        <div id="topBar" class="top-bar active">
+            <span class="welcome">👤 <span id="displayUsername">—</span></span>
+            <span class="info">🪙 <span id="displayCoins">0</span> | ⭐ <span id="displayLevel">青铜</span></span>
+            <span class="datetime-display" id="datetimeDisplay"></span>
+            <button class="fullscreen-btn" onclick="toggleFullscreen()" title="全屏">⛶</button>
+            <button class="logout-btn" onclick="openWelfare()" style="background:none;border:1px solid rgba(255,210,0,0.3);color:#ffd200;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">🎁 福利</button>
+            <button class="logout-btn" onclick="doLogout()">退出</button>
+        </div>
+
+        <!-- 主菜单 -->
+        <div id="menu" class="panel">
+            <div class="season-banner" id="seasonBanner">
+                <div class="season-title">🏆 <span id="seasonNumber">第 1</span> 赛季</div>
+                <div class="season-desc">赛季规则：90天一个赛季，赛季结束后所有玩家数据重置<br>根据段位发放赛季奖励（限时一个赛季）</div>
+                <div class="season-countdown" id="seasonCountdown">剩余 90 天</div>
+                <div class="season-rewards">
+                    <span class="season-reward-tag bronze">🟤 青铜 · 30🪙</span>
+                    <span class="season-reward-tag silver">⚪ 白银 · 60🪙+绿卡</span>
+                    <span class="season-reward-tag gold">🟡 黄金 · 100🪙+蓝卡</span>
+                    <span class="season-reward-tag diamond">💎 钻石 · 200🪙+紫卡</span>
+                </div>
+            </div>
+            <h1>⚔️ 卡牌对战</h1>
+            <p class="subtitle" id="arenaTitle">🟤 青铜竞技场</p>
+            <!-- 状态 -->
+            <div class="user-status">
+                <div class="stat-row">
+                    <div class="stat-item"><div class="val" id="menuCoins">0</div><div class="lbl">🪙 金币</div></div>
+                    <div class="stat-item"><div class="val" id="menuExp">0</div><div class="lbl">⭐ 经验</div></div>
+                    <div class="stat-item"><div class="val" id="menuCards">0</div><div class="lbl">🃏 卡牌</div></div>
+                </div>
+                <div class="exp-bar-wrap"><div class="exp-bar" id="expBar" style="width:0%"></div></div>
+                <div style="font-size:11px;color:#888;text-align:center" id="expText"></div>
+                <div class="arena-select" id="arenaSelect"></div>
+                <div class="attr-panel" id="attrPanel">
+                    <div class="title">⚔️ 基础属性（金币升级）</div>
+                    <div class="attr-row">
+                        <span class="name">🗡️ 攻击</span>
+                        <span class="val" id="attrAtkVal">+0</span>
+                        <span class="cost" id="attrAtkCost">50💰</span>
+                        <button class="attr-upgrade-btn" onclick="upgradeAttr('atk')">升级</button>
+                    </div>
+                    <div class="attr-row">
+                        <span class="name">🛡️ 防御</span>
+                        <span class="val" id="attrDefVal">+0</span>
+                        <span class="cost" id="attrDefCost">50💰</span>
+                        <button class="attr-upgrade-btn" onclick="upgradeAttr('def')">升级</button>
+                    </div>
+                    <div class="attr-row">
+                        <span class="name">❤️ 血量</span>
+                        <span class="val" id="attrHpVal">+0</span>
+                        <span class="cost" id="attrHpCost">80💰</span>
+                        <button class="attr-upgrade-btn" onclick="upgradeAttr('hp')">升级</button>
+                    </div>
+                </div>
+                <!-- 伤害测试 -->
+                <div class="attr-panel" id="dmgTestPanel">
+                    <div class="title">🎯 伤害测试（选卡看实际伤害）</div>
+                    <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+                        <select id="dmgTestCard" onchange="calcDmgTest()" style="flex:1;min-width:100px;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:6px 8px;color:#eee;font-size:12px">
+                            <option value="">-- 选择卡牌 --</option>
+                        </select>
+                        <span style="font-size:11px;color:#888">vs AI血量</span>
+                        <input type="number" id="dmgTestHp" value="25" min="1" max="999" onchange="calcDmgTest()" style="width:45px;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:4px 6px;color:#eee;font-size:12px;text-align:center">
+                    </div>
+                    <div id="dmgTestResult" style="font-size:12px;color:#8b949e;line-height:1.6">
+                        选择卡牌查看实际伤害
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="startMatch()">🎲 开始匹配</button>
+            <button class="btn btn-success" onclick="startAIMatch()" style="background:linear-gradient(135deg,#6c5ce7,#a29bfe)">🤖 人机对战</button>
+            <div class="divider"><span>或</span></div>
+            <button class="btn btn-secondary" onclick="showCreateRoom()">🏠 创建房间</button>
+            <button class="btn btn-secondary" onclick="showJoinRoom()">🚪 加入房间</button>
+            <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn btn-sm btn-secondary" onclick="openGacha()">🎰 抽卡 (5🪙)</button>
+                <button class="btn btn-sm btn-secondary" onclick="openCollection()">🃏 卡牌收藏</button>
+                <button class="btn btn-sm btn-secondary" onclick="openDonate()">💸 转赠金币</button>
+            </div>
+            <div id="antiCheatBanner" style="margin-top:14px;padding:8px 14px;background:rgba(88,166,255,0.06);border:1px solid rgba(88,166,255,0.2);border-radius:8px;text-align:center">
+                <span style="color:#58a6ff;font-size:13px;font-weight:600">🛡️ 威虫反作弊正在运行～请不要作弊～</span>
+            </div>
+            <button class="btn-chat-big" onclick="openChat()">💬 聊天室</button>
+            <div id="menuStatus" class="status hidden"></div>
+        </div>
+
+        <!-- 创建房间 -->
+        <div id="createRoomPanel" class="panel hidden">
+            <h1>🏠 创建房间</h1>
+            <p class="subtitle">分享房间号给好友</p>
+            <div id="roomIdDisplay" class="room-id-display">---</div>
+            <div id="roomStatus" class="status waiting">等待对手加入...</div>
+            <button class="btn btn-secondary" onclick="backToMenu()">← 返回</button>
+        </div>
+
+        <!-- 加入房间 -->
+        <div id="joinRoomPanel" class="panel hidden">
+            <h1>🚪 加入房间</h1>
+            <p class="subtitle">输入好友分享的房间号</p>
+            <div class="input-group"><input type="text" id="roomIdInput" placeholder="房间号" maxlength="6" autocomplete="off"></div>
+            <button class="btn btn-primary" onclick="joinRoom()">加入</button>
+            <div id="joinStatus" class="status hidden"></div>
+            <button class="btn btn-secondary" onclick="backToMenu()">← 返回</button>
+        </div>
+
+        <!-- 选牌 -->
+        <div id="cardPickPanel" class="panel hidden">
+            <h1>🃏 选择出战卡牌</h1>
+            <p class="subtitle">选3张卡牌带入战斗（点击选择/取消）</p>
+            <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap" id="qualityFilters">
+                <button class="qfilter active" onclick="filterByQuality(0)" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;cursor:pointer">全部</button>
+                <button class="qfilter" onclick="filterByQuality(1)" style="background:rgba(170,170,170,0.1);border:1px solid #aaa;color:#aaa;padding:4px 12px;border-radius:12px;font-size:12px;cursor:pointer">普通</button>
+                <button class="qfilter" onclick="filterByQuality(2)" style="background:rgba(63,185,80,0.1);border:1px solid #3fb950;color:#3fb950;padding:4px 12px;border-radius:12px;font-size:12px;cursor:pointer">优秀</button>
+                <button class="qfilter" onclick="filterByQuality(3)" style="background:rgba(88,166,255,0.1);border:1px solid #58a6ff;color:#58a6ff;padding:4px 12px;border-radius:12px;font-size:12px;cursor:pointer">稀有</button>
+                <button class="qfilter" onclick="filterByQuality(4)" style="background:rgba(163,113,247,0.1);border:1px solid #a371f7;color:#a371f7;padding:4px 12px;border-radius:12px;font-size:12px;cursor:pointer">史诗</button>
+                <button class="qfilter" onclick="filterByQuality(5)" style="background:rgba(240,136,62,0.1);border:1px solid #f0883e;color:#f0883e;padding:4px 12px;border-radius:12px;font-size:12px;cursor:pointer">传说</button>
+            </div>
+            <div class="card-pick" id="cardPickArea"></div>
+            <div style="text-align:center;font-size:13px;color:#888">已选: <span id="pickCount">0</span>/3 | 共 <span id="pickTotal">0</span> 张</div>
+            <button class="btn btn-primary" id="btnConfirmPick" onclick="confirmPick()" disabled>确认出战</button>
+            <button class="btn btn-secondary" onclick="backToMenu()">← 返回</button>
+        </div>
+
+        <!-- 游戏界面 -->
+        <div id="gameArea" class="game-area panel">
+            <div id="opponentInfo" class="player-info opponent">
+                <span class="player-name">对手 <span class="tag tag-opponent">对手</span><span class="tag tag-arena" id="oppArena"></span></span>
+                <div class="hp-bar-wrap"><div id="opponentHpBar" class="hp-bar green"></div></div>
+                <span id="opponentHpText" class="hp-text">50/50</span>
+            </div>
+            <div id="turnIndicator" class="turn-indicator"></div>
+            <div id="selfInfo" class="player-info self">
+                <span class="player-name">我 <span class="tag tag-you">你</span><span class="tag tag-arena" id="selfArena"></span></span>
+                <div class="hp-bar-wrap"><div id="selfHpBar" class="hp-bar green"></div></div>
+                <span id="selfHpText" class="hp-text">50/50</span>
+            </div>
+            <div class="cards" id="cardArea"></div>
+            <div id="itemBar" style="display:none;margin-top:8px;padding:8px;background:rgba(163,113,247,0.08);border:1px solid rgba(163,113,247,0.2);border-radius:8px">
+                <div style="font-size:11px;color:#a371f7;margin-bottom:4px">🎒 道具</div>
+                <div id="itemButtons" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+            </div>
+            <div id="gameLog" class="log-area"></div>
+        </div>
+
+        <!-- 游戏结束 -->
+        <div id="gameOverOverlay" class="game-over-overlay">
+            <div class="game-over-panel">
+                <div id="gameOverEmoji" class="game-over-emoji"></div>
+                <div id="gameOverTitle" class="game-over-title"></div>
+                <div id="gameOverSubtitle" class="game-over-subtitle"></div>
+                <button class="btn btn-primary" onclick="rematch()">🔄 再来一局</button>
+                <button class="btn btn-secondary" onclick="backToMenu()" style="margin-top:8px">← 返回菜单</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 聊天弹窗 -->
+    <div id="chatOverlay" class="chat-overlay">
+        <div class="chat-window">
+            <div class="chat-win-header">
+                <span class="chat-win-title" id="chatWinTitle">💬 大厅聊天</span>
+                <div class="chat-win-actions">
+                    <select id="chatRoomSelect" onchange="switchChatRoom(this.value)" style="max-width:130px">
+                        <option value="global">🌐 大厅</option>
+                    </select>
+                    <button class="btn-voice" id="btnVoiceToggle" onclick="toggleVoicePanel()" title="语音">🎤</button>
+                    <button onclick="toggleChatSettings()" title="设置">⚙️</button>
+                    <button onclick="showCreateChatRoom()" title="新建私聊">➕</button>
+                    <button class="btn-members" id="btnMembers" onclick="toggleMembersPanel()" title="成员列表">👥</button>
+                    <button class="btn-delete-room" id="btnDeleteRoom" onclick="deleteChatRoom()" title="删除此房间">🗑️</button>
+                    <button class="chat-close" onclick="closeChat()">✕</button>
+                </div>
+            </div>
+            <!-- 语音设置 -->
+            <div class="voice-panel" id="voicePanel">
+                <div class="voice-row">
+                    <label>🎤 语音模式</label>
+                    <button class="voice-mode-btn active" id="voiceModeOff" onclick="setVoiceMode('off')">关闭</button>
+                    <button class="voice-mode-btn" id="voiceModePush" onclick="setVoiceMode('push')">按住说话</button>
+                    <button class="voice-mode-btn" id="voiceModeOn" onclick="setVoiceMode('on')">一直开启</button>
+                </div>
+                <div class="voice-row">
+                    <label>📡 收音频道</label>
+                    <select id="voiceChannelSelect" onchange="setVoiceChannel(this.value)">
+                        <option value="global">🌐 大厅</option>
+                    </select>
+                </div>
+                <div class="voice-status" id="voiceStatus">🔇 语音已关闭</div>
+            </div>
+            <!-- 成员列表 -->
+            <div class="members-panel" id="membersPanel">
+                <h4>👥 房间成员</h4>
+                <div id="membersList"></div>
+            </div>
+            <!-- 创建私人聊天室 -->
+            <div class="chat-create-panel" id="chatCreatePanel">
+                <h3 style="font-size:15px;color:#a29bfe;margin-bottom:12px">🔐 创建私人聊天室</h3>
+                <input type="text" id="chatRoomName" placeholder="房间名称（可选）" maxlength="20">
+                <input type="text" id="chatRoomKey" placeholder="设置进入密钥（必填）" maxlength="30">
+                <div class="btn-row">
+                    <button class="btn btn-primary" onclick="createChatRoom()" style="font-size:13px;padding:10px">创建</button>
+                    <button class="btn btn-secondary" onclick="hideCreateChatRoom()" style="font-size:13px;padding:10px">取消</button>
+                </div>
+                <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px">
+                    <h3 style="font-size:15px;color:#a29bfe;margin-bottom:12px">🔑 加入私人聊天室</h3>
+                    <input type="text" id="joinRoomId" placeholder="输入房间ID" maxlength="20">
+                    <input type="text" id="joinRoomKey" placeholder="输入进入密钥" maxlength="30">
+                    <div class="btn-row">
+                        <button class="btn btn-primary" onclick="joinChatRoom()" style="font-size:13px;padding:10px">加入</button>
+                        <button class="btn btn-secondary" onclick="hideCreateChatRoom()" style="font-size:13px;padding:10px">取消</button>
+                    </div>
+                </div>
+            </div>
+            <!-- 我的房间管理（仅大厅显示） -->
+            <div class="my-rooms-panel" id="myRoomsPanel">
+                <h4>🏠 我的私人聊天室</h4>
+                <div id="myRoomsList">
+                    <div style="color:#666;font-size:11px;text-align:center">暂无创建的私人聊天室</div>
+                </div>
+            </div>
+            <!-- 消息区 -->
+            <div class="chat-win-msgs" id="chatWinMsgs">
+                <div style="text-align:center;color:#666;font-size:12px;padding:20px">欢迎来到聊天室 👋</div>
+            </div>
+            <!-- 设置 -->
+            <div class="chat-settings" id="chatSettings">
+                <label>字体颜色</label>
+                <input type="color" id="chatFontColor" value="#ffffff" onchange="saveChatStyle()">
+                <label>大小</label>
+                <input type="range" id="chatFontSize" min="10" max="24" value="14" oninput="document.getElementById('chatFontSizeVal').textContent=this.value+'px';saveChatStyle()">
+                <span class="setting-val" id="chatFontSizeVal">14px</span>
+            </div>
+            <!-- 输入 -->
+            <div class="chat-win-input">
+                <input type="text" id="chatWinInput" placeholder="输入消息..." maxlength="500" onkeydown="if(event.key==='Enter')sendChatWin()">
+                <button onclick="sendChatWin()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 抽卡弹窗 -->
+    <div id="gachaOverlay" class="modal-overlay">
+        <div class="modal-panel">
+            <h2>🎰 抽卡 (5🪙)</h2>
+            <div id="gachaResult"></div>
+            <button class="btn btn-primary" onclick="doGacha()">抽一次 (5🪙)</button>
+            <button class="btn btn-secondary" onclick="closeModal('gachaOverlay')">关闭</button>
+        </div>
+    </div>
+
+    <!-- 卡牌收藏弹窗 -->
+    <div id="collectionOverlay" class="modal-overlay">
+        <div class="modal-panel">
+            <h2>🃏 卡牌收藏</h2>
+            <div class="card-collection" id="cardCollection"></div>
+            <button class="btn btn-secondary" onclick="closeModal('collectionOverlay')">关闭</button>
+        </div>
+    </div>
+
+    <!-- 转赠金币弹窗 -->
+    <div id="donateOverlay" class="modal-overlay">
+        <div class="modal-panel">
+            <h2>💸 转赠金币</h2>
+            <p style="color:#888;font-size:13px;margin-bottom:16px">当前金币: <span id="donateMyCoins" style="color:#ffd200;font-weight:700">0</span> 🪙</p>
+            <div class="form-group"><label>目标用户名</label><input type="text" id="donateTarget" placeholder="输入对方用户名"></div>
+            <div class="form-group"><label>金币数量</label><input type="number" id="donateAmount" placeholder="输入金币数量" min="1" step="1"></div>
+            <div id="donateMsg" style="font-size:13px;margin-bottom:8px"></div>
+            <button class="btn btn-primary" onclick="doDonate()">确认转赠</button>
+            <button class="btn btn-secondary" onclick="closeModal('donateOverlay')">关闭</button>
+        </div>
+    </div>
+
+    <!-- 福利弹窗 -->
+    <div id="welfareOverlay" class="admin-overlay">
+        <div class="admin-panel" style="max-width:420px;max-height:85vh;overflow-y:auto;padding:24px">
+            <h2 style="color:#ffd200">🎁 福利中心</h2>
+            <div id="welfareContent"></div>
+            <button class="btn btn-secondary" onclick="closeWelfare()" style="margin-top:12px;width:100%">关闭</button>
+        </div>
+    </div>
+
+    <!-- Admin -->
+    <button class="admin-btn" onclick="showAdminLogin()" title="Admin">⚙</button>
+    <div id="adminOverlay" class="admin-overlay">
+        <div class="admin-panel">
+            <h2>🔐 Admin 验证</h2>
+            <input type="password" id="adminPassword" placeholder="请输入密码" onkeydown="if(event.key==='Enter')verifyAdmin()">
+            <div id="adminError" class="admin-error"></div>
+            <button class="btn btn-primary" onclick="verifyAdmin()">确认</button>
+            <button class="btn btn-secondary" onclick="closeAdminLogin()">取消</button>
+        </div>
+    </div>
+    </div><!-- end gameScreen -->
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let currentRoomId=null,myRole=null,myTurn=false,gameOver=false;
+        let myUsername=null,authMode='login';
+        let userAtkLv=0, userDefLv=0, userHpLv=0; // 属性等级
+        let userLevel=1,userExp=0,userCoins=0,userCards=[],userCardLevels={};
+        let pickedCards=[];
+        const ARENAS={1:{name:'青铜',emoji:'🟤',hp:50,expToUnlock:0},2:{name:'白银',emoji:'⚪',hp:40,expToUnlock:100},3:{name:'黄金',emoji:'🟡',hp:35,expToUnlock:300},4:{name:'钻石',emoji:'💎',hp:30,expToUnlock:600}};
+        const QNAMES={1:'普通',2:'优秀',3:'稀有',4:'史诗',5:'传说'};
+        const QCOLS={1:'#aaa',2:'#3fb950',3:'#58a6ff',4:'#a371f7',5:'#f0883e'};
+        const ELEMENTS={fire:{name:'火',emoji:'🔥',color:'#e74c3c'},poison:{name:'毒',emoji:'☠️',color:'#a371f7'},wood:{name:'木',emoji:'🌿',color:'#3fb950'},water:{name:'水',emoji:'💧',color:'#58a6ff'},metal:{name:'金',emoji:'⚜️',color:'#ffd200'},void:{name:'无',emoji:'🌑',color:'#8b949e'},earth:{name:'土',emoji:'🪨',color:'#cd7f32'},spring:{name:'春',emoji:'🌸',color:'#ff69b4'},summer:{name:'夏',emoji:'☀️',color:'#f0883e'},autumn:{name:'秋',emoji:'🍂',color:'#d4a017'},winter:{name:'冬',emoji:'❄️',color:'#87ceeb'}};
+        function getElementInfo(info){var k=info&&info.element?info.element:'void';return window._elements&&window._elements[k]?window._elements[k]:{emoji:'',name:'',color:'#888'}}
+
+        // ===== 登录 =====
+        function switchAuthTab(m){authMode=m;document.getElementById('tabLogin').classList.toggle('active',m==='login');document.getElementById('tabRegister').classList.toggle('active',m==='register');document.getElementById('authBtn').textContent=m==='login'?'登录':'注册';document.getElementById('authError').textContent=''}
+        function doAuth(){var u=document.getElementById('authUsername').value.trim(),p=document.getElementById('authPassword').value;if(!u||!p){document.getElementById('authError').textContent='请输入账号和密码';return}socket.emit(authMode==='login'?'auth:login':'auth:register',{username:u,password:p,deviceFingerprint:_deviceFingerprint})}
+        function onAuthSuccess(data){
+            myUsername=data.username;userLevel=data.level;userExp=data.exp;userCoins=data.coins;userCards=data.cards;userCardLevels=data.cardLevels||{};
+            userAtkLv=data.atkLv||0;userDefLv=data.defLv||0;userHpLv=data.hpLv||0;
+            welfareData = {
+                canSignin: data.canSignin || false,
+                signinDays: data.signinDays || 0,
+                loginDays: data.loginDays || 0,
+                dailyWins: data.dailyWins || 0,
+                claimedWinRewards: data.claimedWinRewards || [],
+                claimedLoginRewards: data.claimedLoginRewards || [],
+                canDailyItem: data.canDailyItem !== false,
+                items: data.items || []
+            };
+            document.getElementById('displayUsername').textContent=data.username;
+            document.getElementById('authScreen').style.display='none';
+            document.getElementById('gameScreen').style.display='block';
+            document.getElementById('authError').textContent='';
+            updateUI();startDateTimeClock();renderArenaSelect();renderAttrPanel();
+            socket.emit('season:info');
+        }
+        function doLogout(){socket.emit('auth:logout');myUsername=null;document.getElementById('gameScreen').style.display='none';document.getElementById('authScreen').style.display='flex';clearGameState()}
+
+        // ===== UI =====
+        function showPanel(id){
+            ['menu','createRoomPanel','joinRoomPanel','cardPickPanel'].forEach(p=>document.getElementById(p).classList.add('hidden'));
+            var ga=document.getElementById('gameArea');
+            if(id==='gameArea')ga.classList.add('active');else ga.classList.remove('active');
+            if(id&&id!=='gameArea')document.getElementById(id).classList.remove('hidden');
+        }
+        function backToMenu(){socket.emit('room:leave');socket.emit('match:cancel');clearGameState();showPanel('menu');hideStatus('menuStatus');hideStatus('joinStatus')}
+        function clearGameState(){currentRoomId=null;myRole=null;myTurn=false;gameOver=false;window._aiName=null;window._aiDifficulty=null;document.getElementById('gameOverOverlay').classList.remove('active');document.getElementById('gameLog').innerHTML='';pickedCards=[]}
+        function showStatus(id,txt,cls){var e=document.getElementById(id);e.textContent=txt;e.className='status '+(cls||'');e.classList.remove('hidden')}
+        function hideStatus(id){document.getElementById(id).classList.add('hidden')}
+        function closeModal(id){document.getElementById(id).classList.remove('active')}
+        function setCardsEnabled(v){document.querySelectorAll('#cardArea .card').forEach(c=>v?c.classList.remove('disabled'):c.classList.add('disabled'))}
+        function updateHp(id,txtId,hp,maxHp){var b=document.getElementById(id),t=document.getElementById(txtId),pct=(hp/maxHp)*100;b.style.width=pct+'%';b.className='hp-bar '+(pct>60?'green':pct>30?'yellow':'red');t.textContent=hp+'/'+maxHp}
+        function addLog(msg){var l=document.getElementById('gameLog'),e=document.createElement('div');e.className='log-entry';e.textContent=msg;l.appendChild(e);l.scrollTop=l.scrollHeight}
+
+        function updateUI(){
+            document.getElementById('displayCoins').textContent=userCoins;
+            document.getElementById('menuCoins').textContent=userCoins;
+            document.getElementById('menuExp').textContent=userExp;
+            document.getElementById('menuCards').textContent=userCards.length;
+            var a=ARENAS[userLevel];
+            document.getElementById('displayLevel').textContent=a.emoji+' '+a.name;
+            document.getElementById('arenaTitle').textContent=a.emoji+' '+a.name+' 竞技场';
+            var nextLv=parseInt(userLevel)+1;
+            var nextArena=ARENAS[nextLv];
+            if(nextArena){
+                var pct=Math.min(100,Math.floor((userExp-a.expToUnlock)/(nextArena.expToUnlock-a.expToUnlock)*100));
+                document.getElementById('expBar').style.width=pct+'%';
+                document.getElementById('expText').textContent=userExp+'/'+nextArena.expToUnlock+' 经验（解锁'+nextArena.name+'）';
+            }else{
+                document.getElementById('expBar').style.width='100%';
+                document.getElementById('expText').textContent=userExp+' 经验（已达顶级）';
+            }
+        }
+        function renderArenaSelect(){
+            var h='';
+            for(var lv=1;lv<=4;lv++){
+                var a=ARENAS[lv],unlocked=userExp>=a.expToUnlock,active=lv===userLevel;
+                h+='<div class="arena-option'+(active?' active':'')+(unlocked?'':' locked')+'" onclick="switchArena('+lv+')">'+a.emoji+' '+a.name+'<br><small>'+(unlocked?(active?'当前':''):'🔒')+'</small></div>';
+            }
+            document.getElementById('arenaSelect').innerHTML=h;
+        }
+        function switchArena(lv){
+            if(userExp<ARENAS[lv].expToUnlock)return;
+            socket.emit('arena:switch',{level:lv});
+        }
+
+        // ===== 伤害测试 =====
+        var _allCardsCache = null;
+        function buildDmgTestOptions(){
+            if(!_allCardsCache && window._cardInfo) _allCardsCache = window._cardInfo;
+            if(!_allCardsCache) return;
+            var sel = document.getElementById('dmgTestCard');
+            if(sel.options.length > 1) return; // 已填充
+            var names = Object.keys(_allCardsCache).sort();
+            names.forEach(function(n){
+                var c = _allCardsCache[n];
+                var opt = document.createElement('option');
+                opt.value = n;
+                opt.textContent = c.emoji + ' ' + n + ' (' + (c.damage||0) + '伤)';
+                sel.appendChild(opt);
+            });
+        }
+        function calcDmgTest(){
+            if(!_allCardsCache && window._cardInfo) _allCardsCache = window._cardInfo;
+            if(!_allCardsCache) { document.getElementById('dmgTestResult').innerHTML = '卡牌数据加载中...'; return; }
+            var cn = document.getElementById('dmgTestCard').value;
+            if(!cn) { document.getElementById('dmgTestResult').innerHTML = '选择卡牌查看实际伤害'; return; }
+            var card = _allCardsCache[cn];
+            if(!card) return;
+            var aiHp = parseInt(document.getElementById('dmgTestHp').value) || 25;
+            var baseDmg = card.damage || 0;
+            var atkBonus = userAtkLv * 5;
+            var defBonus = userDefLv * 3;
+            var totalDmg = baseDmg + atkBonus;
+            var h = '';
+            h += '<div class="dmg-line">📊 卡牌: <b style="color:#58a6ff">' + card.emoji + ' ' + cn + '</b> (' + QNAMES[card.quality] + ')</div>';
+            h += '<div class="dmg-line">⚔️ 基础伤害: <span class="dmg-val">' + baseDmg + '</span></div>';
+            if(atkBonus > 0) h += '<div class="dmg-line">🗡️ 攻击加成: <span class="dmg-bonus">+' + atkBonus + '</span> (Lv.' + userAtkLv + '×5)</div>';
+            h += '<div class="dmg-line">💥 总伤害: <span class="dmg-val" style="font-size:16px">' + totalDmg + '</span></div>';
+            if(defBonus > 0) {
+                var afterDef = Math.max(0, totalDmg - defBonus);
+                h += '<div class="dmg-line">🛡️ AI攻击你时减伤: <span class="dmg-bonus">-' + defBonus + '</span> (Lv.' + userDefLv + '×3)，实际受伤 <span class="dmg-val">' + afterDef + '</span></div>';
+            }
+            var hpBonus = userHpLv * 15;
+            var arenaHp = ARENAS[userLevel] ? ARENAS[userLevel].hp : 50;
+            var totalHp = arenaHp + hpBonus;
+            h += '<div class="dmg-line">❤️ 你的血量: <span class="dmg-val">' + totalHp + '</span>（竞技场' + arenaHp;
+            if(hpBonus > 0) h += ' + 属性' + hpBonus;
+            h += '）</div>';
+            var hits = Math.ceil(aiHp / totalDmg);
+            h += '<div class="dmg-line">🤖 AI血量' + aiHp + ': 需要 <b style="color:#f0883e">' + hits + '</b> 次攻击击杀</div>';
+            if(card.heal) h += '<div class="dmg-line">💚 附带回复: +' + card.heal + ' HP</div>';
+            if(card.block) h += '<div class="dmg-line">🛡️ 附带护盾: +' + card.block + '</div>';
+            if(card.burn) h += '<div class="dmg-line">🔥 附带灼烧: ' + card.burn + '点</div>';
+            if(card.poison) h += '<div class="dmg-line">☠️ 附带中毒: ' + card.poison + '点/回合</div>';
+            if(card.weaken) h += '<div class="dmg-line">👁️ 附带弱化: -' + card.weaken + '伤害</div>';
+            document.getElementById('dmgTestResult').innerHTML = h;
+        }
+
+        // ===== 属性升级 =====
+        function renderAttrPanel(){
+            var ac=userAtkLv*5, dc=userDefLv*3, hc=userHpLv*15;
+            document.getElementById('attrAtkVal').textContent='+'+ac;
+            document.getElementById('attrDefVal').textContent='+'+dc;
+            document.getElementById('attrHpVal').textContent='+'+hc;
+            document.getElementById('attrAtkCost').textContent=(50*(userAtkLv+1))+'💰';
+            document.getElementById('attrDefCost').textContent=(50*(userDefLv+1))+'💰';
+            document.getElementById('attrHpCost').textContent=(80*(userHpLv+1))+'💰';
+        }
+        function upgradeAttr(attr){
+            socket.emit('attr:upgrade',{attr:attr});
+        }
+        socket.on('attr:upgradeResult',function(d){
+            if(d.success){
+                if(d.attr==='atk') userAtkLv=d.level;
+                else if(d.attr==='def') userDefLv=d.level;
+                else if(d.attr==='hp') userHpLv=d.level;
+                renderAttrPanel();
+                alert(d.message);
+            } else {
+                alert(d.message);
+            }
+        });
+
+        // ===== 时间 =====
+        function updateDateTime(){
+            var n=new Date();
+            document.getElementById('datetimeDisplay').textContent=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')+' 周'+['日','一','二','三','四','五','六'][n.getDay()]+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
+        }
+        function startDateTimeClock(){updateDateTime();setInterval(updateDateTime,1000)}
+        function toggleFullscreen(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}
+
+        // ===== 赛季系统 =====
+        let seasonEndTime=null;
+        function updateSeasonCountdown(){
+            if(!seasonEndTime)return;
+            var remain=seasonEndTime-Date.now();
+            if(remain<=0){
+                document.getElementById('seasonCountdown').textContent='赛季已结束，等待重置中...';
+                return;
+            }
+            var d=Math.floor(remain/86400000);
+            var h=Math.floor((remain%86400000)/3600000);
+            var m=Math.floor((remain%3600000)/60000);
+            document.getElementById('seasonCountdown').textContent='⏳ 赛季剩余 '+d+' 天 '+h+' 时 '+m+' 分';
+        }
+        socket.on('season:info',function(d){
+            seasonEndTime=d.seasonEnd;
+            var start=new Date(d.seasonStart);
+            // 计算是第几个赛季（从固定起点2025-01-01算起）
+            var epoch=new Date('2025-01-01').getTime();
+            var seasonNum=Math.floor((d.seasonStart-epoch)/d.seasonDuration)+1;
+            document.getElementById('seasonNumber').textContent='第 '+seasonNum+' ';
+            updateSeasonCountdown();
+            setInterval(updateSeasonCountdown,60000);
+        });
+
+        // ===== Admin =====
+        function showAdminLogin(){document.getElementById('adminOverlay').classList.add('active');document.getElementById('adminPassword').value='';document.getElementById('adminError').textContent='';setTimeout(()=>document.getElementById('adminPassword').focus(),100)}
+        function closeAdminLogin(){document.getElementById('adminOverlay').classList.remove('active')}
+        function verifyAdmin(){if(document.getElementById('adminPassword').value==='admin'){document.getElementById('adminOverlay').classList.remove('active');window.location.href='/admin.html'}else{document.getElementById('adminError').textContent='❌ 密码错误';document.getElementById('adminPassword').value=''}}
+
+        // ===== 福利系统 =====
+        var welfareData = { canSignin: false, signinDays: 0, loginDays: 0, dailyWins: 0, claimedWinRewards: [], claimedLoginRewards: [], canDailyItem: false, items: [] };
+        function openWelfare() { socket.emit('welfare:status'); document.getElementById('welfareOverlay').classList.add('active'); }
+        function closeWelfare() { document.getElementById('welfareOverlay').classList.remove('active'); }
+        function renderWelfare() {
+            var d = welfareData, h = '';
+            // 签到
+            h += '<div style="background:rgba(255,210,0,0.08);border:1px solid rgba(255,210,0,0.2);border-radius:12px;padding:16px;margin-bottom:12px">';
+            h += '<div style="font-weight:700;color:#ffd200;margin-bottom:8px">📅 每日签到</div>';
+            h += '<div style="font-size:13px;color:#aaa;margin-bottom:8px">已连续签到 <b style="color:#ffd200">'+d.signinDays+'</b> 天</div>';
+            if (d.canSignin) {
+                h += '<button class="btn btn-primary" onclick="doSignin()" style="padding:10px;font-size:14px;width:100%">签到领金币 (+30~90🪙)</button>';
+            } else {
+                h += '<div style="color:#3fb950;font-size:14px">✅ 今日已签到</div>';
+            }
+            h += '</div>';
+            // 胜场奖励
+            h += '<div style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.2);border-radius:12px;padding:16px;margin-bottom:12px">';
+            h += '<div style="font-weight:700;color:#58a6ff;margin-bottom:8px">🏆 每日胜场奖励（PVP+AI）</div>';
+            h += '<div style="font-size:13px;color:#aaa;margin-bottom:8px">今日胜利 <b style="color:#58a6ff">'+d.dailyWins+'</b> 场</div>';
+            var winTiers = [{n:1, c:20, e:10}, {n:2, c:40, e:20}, {n:3, c:60, e:30, card:true}];
+            winTiers.forEach(function(t, i) {
+                var claimed = d.claimedWinRewards.indexOf(i) >= 0;
+                var canClaim = d.dailyWins >= t.n && !claimed;
+                h += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)">';
+                h += '<span style="font-size:13px">'+t.n+'胜：'+t.c+'🪙 +'+t.e+'⭐'+(t.card?' +随机卡牌':'')+'</span>';
+                if (claimed) h += '<span style="color:#3fb950;font-size:12px">✅</span>';
+                else if (canClaim) h += '<button onclick="claimWinReward('+i+')" style="background:#58a6ff;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer">领取</button>';
+                else h += '<span style="color:#484f58;font-size:12px">🔒</span>';
+                h += '</div>';
+            });
+            h += '</div>';
+            // 累计登录奖励
+            h += '<div style="background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.2);border-radius:12px;padding:16px;margin-bottom:12px">';
+            h += '<div style="font-weight:700;color:#3fb950;margin-bottom:8px">📆 累计登录奖励</div>';
+            h += '<div style="font-size:13px;color:#aaa;margin-bottom:8px">已累计登录 <b style="color:#3fb950">'+d.loginDays+'</b> 天</div>';
+            var loginTiers = [{d:3, c:50, e:0}, {d:7, c:100, e:50, card:true}, {d:14, c:200, e:0}, {d:30, c:500, e:100, card:true}];
+            loginTiers.forEach(function(t) {
+                var claimed = d.claimedLoginRewards.indexOf(t.d) >= 0;
+                var canClaim = d.loginDays >= t.d && !claimed;
+                h += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)">';
+                h += '<span style="font-size:13px">'+t.d+'天：'+t.c+'🪙'+(t.e>0?' +'+t.e+'⭐':'')+(t.card?' +随机卡牌':'')+'</span>';
+                if (claimed) h += '<span style="color:#3fb950;font-size:12px">✅</span>';
+                else if (canClaim) h += '<button onclick="claimLoginReward('+t.d+')" style="background:#3fb950;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer">领取</button>';
+                else h += '<span style="color:#484f58;font-size:12px">🔒</span>';
+                h += '</div>';
+            });
+            h += '</div>';
+            // 每日随机道具+卡牌
+            h += '<div style="background:rgba(163,113,247,0.08);border:1px solid rgba(163,113,247,0.2);border-radius:12px;padding:16px;margin-bottom:12px">';
+            h += '<div style="font-weight:700;color:#a371f7;margin-bottom:8px">🎒 每日道具+卡牌（随机品质）</div>';
+            if (d.canDailyItem) {
+                h += '<button class="btn btn-primary" onclick="claimDailyItem()" style="padding:10px;font-size:14px;width:100%;background:linear-gradient(135deg,#a371f7,#58a6ff)">领取今日道具+卡牌 🎁</button>';
+            } else {
+                h += '<div style="color:#3fb950;font-size:14px">✅ 今日已领取</div>';
+            }
+            // 当前道具库存
+            if (d.items && d.items.length > 0) {
+                h += '<div style="margin-top:10px;font-size:12px;color:#aaa">当前道具：</div>';
+                d.items.forEach(function(it) {
+                    h += '<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px;background:rgba(255,255,255,0.04);border-radius:6px;margin-top:4px">';
+                    h += '<span>'+it.name+'</span><span style="color:#a371f7">剩余'+it.uses+'次</span>';
+                    h += '</div>';
+                });
+            }
+            h += '</div>';
+            document.getElementById('welfareContent').innerHTML = h;
+        }
+        function doSignin() { socket.emit('welfare:signin'); }
+        function claimWinReward(tier) { socket.emit('welfare:claimWinReward', {tier:tier}); }
+        function claimLoginReward(day) { socket.emit('welfare:claimLoginReward', {day:day}); }
+        function claimDailyItem() { socket.emit('welfare:claimDailyItem'); }
+        socket.on('welfare:status', function(d) { welfareData = d; renderWelfare(); });
+        socket.on('welfare:signinResult', function(d) {
+            alert(d.message);
+            if (d.success) { welfareData.canSignin = false; welfareData.signinDays = d.signinDays; updateUI(); }
+            socket.emit('welfare:status');
+        });
+        socket.on('welfare:claimResult', function(d) {
+            alert(d.message);
+            if (d.success) { updateUI(); }
+            socket.emit('welfare:status');
+        });
+
+        // ===== 抽卡 =====
+        function openGacha(){document.getElementById('gachaResult').innerHTML='';document.getElementById('gachaOverlay').classList.add('active')}
+        // ===== 转赠金币 =====
+        function openDonate(){
+            document.getElementById('donateTarget').value = '';
+            document.getElementById('donateAmount').value = '';
+            document.getElementById('donateMsg').textContent = '';
+            document.getElementById('donateMyCoins').textContent = userCoins;
+            document.getElementById('donateOverlay').classList.add('active');
+        }
+        function doDonate(){
+            var target = document.getElementById('donateTarget').value.trim();
+            var amount = parseInt(document.getElementById('donateAmount').value);
+            var msg = document.getElementById('donateMsg');
+            if (!target) { msg.style.color = '#f85149'; msg.textContent = '请输入目标用户名'; return; }
+            if (target === myUsername) { msg.style.color = '#f85149'; msg.textContent = '不能转赠给自己'; return; }
+            if (!amount || amount <= 0) { msg.style.color = '#f85149'; msg.textContent = '请输入有效的金币数量'; return; }
+            if (amount > userCoins) { msg.style.color = '#f85149'; msg.textContent = '金币不足，当前只有 ' + userCoins + ' 🪙'; return; }
+            msg.style.color = '#58a6ff'; msg.textContent = '转赠中...';
+            socket.emit('coins:donate', { target: target, amount: amount });
+        }
+        socket.on('coins:donateResult', function(d){
+            var msg = document.getElementById('donateMsg');
+            if (d.success) {
+                userCoins = d.coins;
+                updateUI();
+                document.getElementById('donateMyCoins').textContent = userCoins;
+                msg.style.color = '#3fb950';
+                msg.textContent = '✅ ' + d.message;
+                document.getElementById('donateAmount').value = '';
+            } else {
+                msg.style.color = '#f85149';
+                msg.textContent = '❌ ' + d.message;
+            }
+        });
+        socket.on('coins:received', function(d){
+            alert('💰 ' + d.from + ' 转赠给你 ' + d.amount + ' 金币！');
+            socket.emit('user:getData');
+        });
+        function doGacha(){socket.emit('gacha:draw')}
+        function openCollection(){
+            var h='';
+            // 统计每张卡牌的数量
+            var cardCount = {};
+            userCards.forEach(function(cn){
+                var name = typeof cn === 'string' ? cn : cn.name;
+                cardCount[name] = (cardCount[name] || 0) + 1;
+            });
+            Object.keys(cardCount).forEach(function(cn){
+                var info=window._cardInfo && window._cardInfo[cn]||{quality:1,emoji:'?',element:'void'};
+                var elem=getElementInfo(info);
+                var lvl = userCardLevels[cn] || 1;
+                var lvlBadge = lvl > 1 ? ' <span style="font-size:10px;background:#a371f7;color:#fff;padding:1px 5px;border-radius:4px">Lv.'+lvl+'</span>' : '';
+                var canUpgrade = lvl < 3 && cardCount[cn] >= 2;
+                var upgradeBtn = canUpgrade ? ' <button onclick="upgradeCard(\''+cn+'\')" style="background:#a371f7;color:#fff;border:none;padding:2px 8px;border-radius:4px;font-size:10px;cursor:pointer;margin-left:6px">升级</button>' : '';
+                h+='<div class="card-item"><span class="ci-emoji">'+info.emoji+'</span><span class="ci-name">'+cn+lvlBadge+' <span style="font-size:11px;color:'+elem.color+'">'+elem.emoji+'</span></span><span class="ci-quality" style="background:'+(QCOLS[info.quality]||'#aaa')+'20;color:'+(QCOLS[info.quality]||'#aaa')+'">'+QNAMES[info.quality]+'</span><span style="font-size:11px;color:#888">×'+cardCount[cn]+'</span>'+upgradeBtn+'</div>';
+            });
+            document.getElementById('cardCollection').innerHTML=h||'<div style="color:#888;text-align:center;padding:20px">暂无卡牌</div>';
+            document.getElementById('collectionOverlay').classList.add('active');
+        }
+        function upgradeCard(cardName) {
+            if (!confirm('消耗1张同名「'+cardName+'」来升级？（最高3级）')) return;
+            socket.emit('cards:upgrade', { cardName: cardName });
+        }
+        socket.on('cards:upgradeResult', function(d) {
+            alert(d.message);
+            if (d.success) {
+                userCards = d.cards;
+                userCardLevels = d.cardLevels;
+                updateUI();
+                openCollection();
+            }
+        });
+
+        // ===== 匹配 =====
+        function startMatch(){
+            showStatus('menuStatus','正在匹配中...','waiting');
+            socket.emit('match:start');
+        }
+        function startAIMatch(){
+            showStatus('menuStatus','正在准备人机对战...','waiting');
+            socket.emit('match:ai', { difficulty: 'normal' });
+        }
+        function showCreateRoom(){socket.emit('match:cancel');showPanel('createRoomPanel');socket.emit('room:create')}
+        function showJoinRoom(){socket.emit('match:cancel');showPanel('joinRoomPanel');document.getElementById('roomIdInput').value='';hideStatus('joinStatus')}
+        function joinRoom(){var rid=document.getElementById('roomIdInput').value.trim().toUpperCase();if(!rid){showStatus('joinStatus','请输入房间号','error');return}showStatus('joinStatus','正在加入...','waiting');socket.emit('room:join',{roomId:rid})}
+
+        // ===== 选牌 =====
+        var _pickArenaLevel = 1;
+        var _pickQualityFilter = 0; // 0=全部, 1-5=品质
+        function openCardPick(arenaLevel){
+            _pickArenaLevel = arenaLevel;
+            _pickQualityFilter = 0;
+            pickedCards=[];
+            document.querySelectorAll('.qfilter').forEach(function(b,i){b.classList.toggle('active',i===0)});
+            // 确保用户数据已加载
+            if(!userCards || userCards.length === 0) {
+                socket.emit('user:getData');
+                var retries = 0;
+                function waitData() {
+                    if((!userCards || userCards.length === 0) && retries < 20) {
+                        retries++;
+                        setTimeout(waitData, 300);
+                        return;
+                    }
+                    renderCardPick();
+                    showPanel('cardPickPanel');
+                }
+                waitData();
+                return;
+            }
+            renderCardPick();
+            showPanel('cardPickPanel');
+        }
+        function filterByQuality(q) {
+            _pickQualityFilter = q;
+            document.querySelectorAll('.qfilter').forEach(function(b,i){b.classList.toggle('active',i===q)});
+            renderCardPick();
+        }
+        function renderCardPick() {
+            var arenaLevel = _pickArenaLevel;
+            // 去重统计
+            var seen = {};
+            var allNames = [];
+            userCards.forEach(function(cn){
+                var name = typeof cn === 'string' ? cn : cn.name;
+                if (!seen[name]) { seen[name] = 1; allNames.push(name); }
+                else seen[name]++;
+            });
+            // 用 _cardInfo 获取品质和竞技场信息进行筛选
+            var uniqueCards = allNames.filter(function(cn){
+                var info = (window._cardInfo && window._cardInfo[cn]) || null;
+                if (!info) return true;
+                if (_pickQualityFilter > 0 && info.quality !== _pickQualityFilter) return false;
+                if (info.minArena > arenaLevel || info.maxArena < arenaLevel) return false;
+                return true;
+            });
+            if(uniqueCards.length < 3 && _pickQualityFilter === 0) { alert('可用卡牌不足3张，请先抽卡！'); return; }
+            var h='';
+            uniqueCards.forEach(function(cn){
+                var info = (window._cardInfo && window._cardInfo[cn]) || {emoji:'?',quality:1,desc:'',element:'void'};
+                var elem=getElementInfo(info);
+                var lvl = userCardLevels[cn] || 1;
+                var lvlBadge = lvl > 1 ? ' <span style="font-size:10px;background:#a371f7;color:#fff;padding:1px 4px;border-radius:3px">Lv.'+lvl+'</span>' : '';
+                var cntBadge = seen[cn] > 1 ? ' ×'+seen[cn] : '';
+                h+='<div class="card-pick-item" id="pick-'+cn+'" onclick="togglePick(\''+cn+'\')"><div class="card-pick-emoji">'+info.emoji+'</div><div class="card-pick-name">'+cn+lvlBadge+' <span style="font-size:11px;color:'+elem.color+'">'+elem.emoji+'</span></div><div class="card-pick-desc">'+QNAMES[info.quality]+' | '+elem.name+cntBadge+'</div></div>';
+            });
+            document.getElementById('cardPickArea').innerHTML = h || '<div style="color:#888;text-align:center;padding:20px">该品质无可用的卡牌</div>';
+            document.getElementById('pickTotal').textContent = uniqueCards.length;
+            document.getElementById('pickCount').textContent = pickedCards.length;
+            document.getElementById('btnConfirmPick').disabled = pickedCards.length !== 3;
+            // 恢复选中状态
+            pickedCards.forEach(function(cn){
+                var el = document.getElementById('pick-'+cn);
+                if (el) el.classList.add('selected');
+            });
+        }
+        function togglePick(cn){
+            var idx=pickedCards.indexOf(cn);
+            if(idx>=0){
+                pickedCards.splice(idx,1);
+                var el = document.getElementById('pick-'+cn);
+                if(el) el.classList.remove('selected');
+            } else if(pickedCards.length<3){
+                pickedCards.push(cn);
+                var el = document.getElementById('pick-'+cn);
+                if(el) el.classList.add('selected');
+            }
+            document.getElementById('pickCount').textContent=pickedCards.length;
+            var btn = document.getElementById('btnConfirmPick');
+            btn.disabled = pickedCards.length !== 3;
+            btn.textContent = pickedCards.length === 3 ? '✅ 确认出战 (已选3张)' : '请选择 ' + (3-pickedCards.length) + ' 张卡牌';
+        }
+        function confirmPick(){
+            if(pickedCards.length!==3)return;
+            // AI 模式使用不同的事件
+            if(window._aiName){
+                socket.emit('game:aiCardsReady',{roomId:currentRoomId,cards:pickedCards});
+            }else{
+                socket.emit('game:selectCards',{roomId:currentRoomId,cards:pickedCards});
+            }
+            document.getElementById('cardPickPanel').classList.add('hidden');
+            showPanel('menu');
+            showStatus('menuStatus','等待对手选牌...','waiting');
+        }
+
+        // ===== 游戏 =====
+        var _actionLock = false;
+        var _actionLockTimer = null;
+        function playCard(action){
+            if(!myTurn||gameOver||!currentRoomId||_actionLock)return;
+            _actionLock = true;
+            if(_actionLockTimer) clearTimeout(_actionLockTimer);
+            // 5秒超时自动解锁，防止卡死
+            _actionLockTimer = setTimeout(function(){
+                _actionLock = false;
+                if(myTurn && !gameOver) setCardsEnabled(true);
+                addLog('⚠️ 操作超时，已自动解锁');
+            }, 5000);
+            socket.emit('game:action',{roomId:currentRoomId,action});
+            setCardsEnabled(false);
+        }
+        function _unlockActions(){
+            _actionLock = false;
+            if(_actionLockTimer) { clearTimeout(_actionLockTimer); _actionLockTimer = null; }
+        }
+        function renderGameCards(cards){
+            var h='';
+            cards.forEach(function(cn){
+                var info=window._cardInfo&&window._cardInfo[cn]||{emoji:'?',quality:1,desc:'',name:cn,element:'void'};
+                var elem=getElementInfo(info);
+                h+='<div class="card" onclick="playCard(\''+cn+'\')" style="border-color:'+(QCOLS[info.quality]||'#aaa')+'"><div class="card-emoji">'+info.emoji+'</div><div class="card-name">'+cn+' <span style="font-size:12px;color:'+elem.color+'">'+elem.emoji+'</span></div><div class="card-desc">'+info.desc+'</div></div>';
+            });
+            document.getElementById('cardArea').innerHTML=h;
+        }
+        function updateHpBars(gs,maxHp){
+            var myId=socket.id,players=Object.keys(gs).filter(function(k){return k!=='round'&&k!=='winner'&&k!=='log'});
+            var me=players.find(function(p){return p===myId}),opp=players.find(function(p){return p!==myId});
+            if(me&&gs[me]){var mh=gs[me].maxHp||maxHp;updateHp('selfHpBar','selfHpText',gs[me].hp,mh);}
+            if(opp&&gs[opp]){var oh=gs[opp].maxHp||maxHp;updateHp('opponentHpBar','opponentHpText',gs[opp].hp,oh);}
+        }
+
+        function rematch(){document.getElementById('gameOverOverlay').classList.remove('active');document.getElementById('gameLog').innerHTML='';gameOver=false;if(currentRoomId)socket.emit('game:rematch',{roomId:currentRoomId})}
+
+        // ===== Socket 事件 =====
+        socket.on('auth:success',function(d){onAuthSuccess(d);socket.emit('cards:getInfo')});
+        socket.on('auth:error',function(d){document.getElementById('authError').textContent=d.message});
+        socket.on('auth:loggedOut',function(){});
+        socket.on('auth:kicked',function(d){alert(d.message);myUsername=null;document.getElementById('gameScreen').style.display='none';document.getElementById('authScreen').style.display='flex';document.getElementById('authError').textContent=d.message});
+
+        socket.on('cards:info',function(d){
+            window._allCards=d.cards;window._cardInfo=d.cards;window._elements=d.elements||ELEMENTS;
+            buildDmgTestOptions();
+        });
+
+        socket.on('user:data',function(d){userLevel=d.level;userExp=d.exp;userCoins=d.coins;userCards=d.cards;userCardLevels=d.cardLevels||{};if(d.dailyWins!==undefined)welfareData.dailyWins=d.dailyWins;if(d.claimedWinRewards!==undefined)welfareData.claimedWinRewards=d.claimedWinRewards;updateUI();renderArenaSelect();renderAttrPanel()});
+
+        socket.on('gacha:result',function(d){
+            if(d.error){document.getElementById('gachaResult').innerHTML='<div style="color:#e74c3c">'+d.error+'</div>';return}
+            userCoins=d.coins;userCards=d.cards;updateUI();renderArenaSelect();
+            var ci=d.cardInfo;
+            var elem=getElementInfo(ci);
+            document.getElementById('gachaResult').innerHTML='<div class="gacha-result"><div class="gacha-emoji">'+ci.emoji+'</div><div class="gacha-name" style="color:'+(QCOLS[ci.quality]||'#aaa')+'">'+d.cardName+' <span style="font-size:14px;color:'+elem.color+'">'+elem.emoji+'</span></div><div class="gacha-quality">'+QNAMES[ci.quality]+' | '+elem.name+'</div><div style="font-size:13px;color:#888;margin-top:4px">'+d.message+'</div></div>';
+        });
+
+        socket.on('arena:switched',function(d){
+            userLevel=d.level;
+            updateUI();renderArenaSelect();
+            document.getElementById('arenaTitle').textContent=ARENAS[d.level].emoji+' '+ARENAS[d.level].name+' 竞技场';
+        });
+        socket.on('arena:error',function(d){alert(d.message)});
+
+        socket.on('match:waiting',function(d){showStatus('menuStatus',d.message,'waiting')});
+        socket.on('match:error',function(d){showStatus('menuStatus',d.message,'error')});
+        socket.on('match:cancelled',function(){hideStatus('menuStatus')});
+        socket.on('match:success',function(d){
+            currentRoomId=d.roomId;myRole=d.role;hideStatus('menuStatus');
+            var a=ARENAS[d.arena];
+            document.getElementById('oppArena').textContent=a.emoji+' '+a.name;
+            document.getElementById('selfArena').textContent=a.emoji+' '+a.name;
+            openCardPick(d.arena);
+        });
+
+        // AI 匹配
+        socket.on('match:ai:success',function(d){
+            currentRoomId=d.roomId;myRole=d.role;hideStatus('menuStatus');
+            window._aiName=d.aiName;window._aiDifficulty=d.aiDifficulty;
+            var a=ARENAS[d.arena];
+            document.getElementById('oppArena').textContent='🤖 '+a.emoji+' '+a.name;
+            document.getElementById('selfArena').textContent=a.emoji+' '+a.name;
+            openCardPick(d.arena);
+        });
+
+        socket.on('room:created',function(d){currentRoomId=d.roomId;myRole='host';document.getElementById('roomIdDisplay').textContent=d.roomId});
+        socket.on('room:error',function(d){showStatus('joinStatus',d.message,'error')});
+
+        socket.on('game:cardsReady',function(d){
+            hideStatus('menuStatus');
+            var myCards=myRole==='host'?d.p1Cards:d.p2Cards;
+            renderGameCards(myCards);
+            showPanel('gameArea');
+            addLog('🃏 卡牌已就绪！');
+        });
+
+        socket.on('game:start',function(d){
+            currentRoomId=d.roomId;
+            if(d.arena){
+                var a=ARENAS[d.arena];
+                document.getElementById('oppArena').textContent=(d.aiName?'🤖 ':'')+a.emoji+' '+a.name;
+                document.getElementById('selfArena').textContent=a.emoji+' '+a.name;
+            }
+            if(d.aiName) window._aiName=d.aiName;
+            showPanel('gameArea');
+            updateHpBars(d.gameState,d.hp||50);
+            addLog('⚔️ 游戏开始！');
+            var imt=d.turn===socket.id;myTurn=imt;gameOver=false;
+            var ind=document.getElementById('turnIndicator');
+            if(imt){ind.textContent='👉 你的回合，请出牌！';ind.className='turn-indicator my-turn';setCardsEnabled(true);_unlockActions()}
+            else{ind.textContent=(window._aiName?'🤖 '+window._aiName+' 思考中...':'⏳ 等待对手出牌...');ind.className='turn-indicator opponent-turn';setCardsEnabled(false);_unlockActions()}
+            socket.emit('items:get');
+        });
+
+        socket.on('game:update',function(d){
+            var maxHp=ARENAS[userLevel]?ARENAS[userLevel].hp:50;
+            updateHpBars(d.gameState,maxHp);
+            addLog(d.lastAction.msg);
+            var imt=d.turn===socket.id;myTurn=imt;
+            var ind=document.getElementById('turnIndicator');
+            if(imt){ind.textContent='👉 你的回合，请出牌！';ind.className='turn-indicator my-turn';setCardsEnabled(true);_unlockActions()}
+            else{ind.textContent=(window._aiName?'🤖 '+window._aiName+' 思考中...':'⏳ 等待对手出牌...');ind.className='turn-indicator opponent-turn';setCardsEnabled(false);_unlockActions()}
+        });
+
+        socket.on('game:over',function(d){
+            gameOver=true;setCardsEnabled(false);
+            var maxHp=ARENAS[userLevel]?ARENAS[userLevel].hp:50;
+            updateHpBars(d.gameState,maxHp);
+            var ov=document.getElementById('gameOverOverlay');
+            var isWin=d.winner===socket.id;
+            document.getElementById('gameOverEmoji').textContent=isWin?'🎉':'💀';
+            document.getElementById('gameOverTitle').textContent=isWin?'你赢了！':(window._aiName?'你输给了 '+window._aiName+'...':'你输了...');
+            document.getElementById('gameOverTitle').style.color=isWin?'#ffd200':'#e74c3c';
+            document.getElementById('gameOverSubtitle').textContent=isWin?(window._aiName?window._aiName+' 已被击败':'对手已被击败'):'胜败乃兵家常事';
+            ov.classList.add('active');
+            socket.emit('user:getData');
+        });
+
+        socket.on('game:error',function(d){addLog('⚠️ '+d.message);_actionLock=false;if(myTurn)setCardsEnabled(true)});
+        // 道具系统
+        var myItems = [];
+        socket.on('items:list', function(d) {
+            myItems = d.items || [];
+            renderItemBar();
+        });
+        socket.on('game:itemUsed', function(d) {
+            addLog((d.player===socket.id?'🎒 你':'对手')+'使用了道具「'+d.itemEmoji+' '+d.item+'」: '+d.effectMsg);
+            // 自己使用后刷新道具列表
+            if (d.player === socket.id) socket.emit('items:get');
+        });
+        function renderItemBar() {
+            var bar = document.getElementById('itemBar');
+            var btns = document.getElementById('itemButtons');
+            if (myItems.length === 0) { bar.style.display = 'none'; return; }
+            bar.style.display = 'block';
+            var h = '';
+            myItems.forEach(function(it) {
+                h += '<button onclick="useItem(\''+it.name+'\')" '+(myTurn&&!gameOver?'':'disabled')+' style="background:rgba(163,113,247,0.15);border:1px solid rgba(163,113,247,0.3);color:#c9a0ff;padding:4px 10px;border-radius:6px;font-size:12px;cursor:'+(myTurn&&!gameOver?'pointer':'not-allowed')+'">'+it.emoji+' '+it.name+' ×'+it.uses+'</button>';
+            });
+            btns.innerHTML = h;
+        }
+        function useItem(itemName) {
+            if (!myTurn || gameOver) return;
+            if (!confirm('确定使用道具「'+itemName+'」吗？（每回合限用一次）')) return;
+            socket.emit('game:useItem', { roomId: currentRoomId, itemName: itemName });
+        }
+        // 每回合更新道具按钮状态
+        var origUnlockActions = _unlockActions;
+        _unlockActions = function() {
+            if (origUnlockActions) origUnlockActions();
+            renderItemBar();
+        };
+        socket.on('player:disconnected',function(d){gameOver=true;setCardsEnabled(false);addLog('💔 '+d.message);document.getElementById('turnIndicator').textContent='对手已断开连接';document.getElementById('turnIndicator').className='turn-indicator opponent-turn'});
+
+        // ===== 内置聊天（弹窗版+语音） =====
+        var _chatOpen = false;
+        var _chatRoom = 'global';
+        var _chatStyle = { color:'#ffffff', size:14 };
+        var _voiceMode = 'off'; // 'off' | 'push' | 'on'
+        var _voiceChannel = 'global';
+        var _voiceActive = false; // 当前是否在传输语音
+        var _myChatRooms = []; // 我创建的私人房间列表
+
+        // 加载聊天样式
+        try {
+            var saved = localStorage.getItem('chatStyle');
+            if (saved) { _chatStyle = JSON.parse(saved); }
+        } catch(e) {}
+        function applyChatStyle(){
+            document.getElementById('chatFontColor').value = _chatStyle.color;
+            document.getElementById('chatFontSize').value = _chatStyle.size;
+            document.getElementById('chatFontSizeVal').textContent = _chatStyle.size + 'px';
+        }
+        function saveChatStyle(){
+            _chatStyle.color = document.getElementById('chatFontColor').value;
+            _chatStyle.size = document.getElementById('chatFontSize').value;
+            localStorage.setItem('chatStyle', JSON.stringify(_chatStyle));
+            var msgs = document.querySelectorAll('#chatWinMsgs .cmsg');
+            msgs.forEach(function(m){ m.style.color = _chatStyle.color; m.style.fontSize = _chatStyle.size + 'px'; });
+        }
+
+        function openChat(){
+            _chatOpen = true;
+            document.body.style.overflow = 'hidden';
+            document.getElementById('chatOverlay').classList.add('active');
+            applyChatStyle();
+            document.getElementById('chatWinInput').focus();
+            switchChatRoom('global');
+        }
+        function closeChat(){
+            _chatOpen = false;
+            document.body.style.overflow = '';
+            stopVoice();
+            document.getElementById('chatOverlay').classList.remove('active');
+            document.getElementById('chatCreatePanel').classList.remove('active');
+            document.getElementById('voicePanel').classList.remove('active');
+            document.getElementById('membersPanel').classList.remove('active');
+            document.getElementById('btnVoiceToggle').classList.remove('active');
+        }
+        function toggleChatSettings(){
+            document.getElementById('chatSettings').classList.toggle('active');
+        }
+        function toggleMembersPanel(){
+            var panel = document.getElementById('membersPanel');
+            panel.classList.toggle('active');
+            if (panel.classList.contains('active') && _chatRoom !== 'global') {
+                socket.emit('chat:getMembers', { roomId: _chatRoom });
+            }
+        }
+        function showCreateChatRoom(){
+            document.getElementById('chatCreatePanel').classList.add('active');
+        }
+        function hideCreateChatRoom(){
+            document.getElementById('chatCreatePanel').classList.remove('active');
+        }
+
+        function switchChatRoom(roomId){
+            _chatRoom = roomId;
+            document.getElementById('chatWinMsgs').innerHTML = '<div style="text-align:center;color:#666;font-size:12px;padding:20px">切换房间中...</div>';
+            document.getElementById('chatRoomSelect').value = roomId;
+            document.getElementById('membersPanel').classList.remove('active');
+            // 我的房间面板：仅大厅显示
+            var myRp = document.getElementById('myRoomsPanel');
+            if (roomId === 'global') {
+                myRp.classList.add('active');
+                renderMyRooms();
+            } else {
+                myRp.classList.remove('active');
+            }
+            // 删除按钮：仅在私人房间且我是创建者时显示
+            var delBtn = document.getElementById('btnDeleteRoom');
+            var memBtn = document.getElementById('btnMembers');
+            if (roomId !== 'global') {
+                memBtn.classList.add('visible');
+                if (_myChatRooms.indexOf(roomId) >= 0) {
+                    delBtn.classList.add('visible');
+                } else {
+                    delBtn.classList.remove('visible');
+                }
+            } else {
+                delBtn.classList.remove('visible');
+                memBtn.classList.remove('visible');
+            }
+            if (roomId === 'global') {
+                document.getElementById('chatWinTitle').textContent = '💬 大厅聊天';
+                document.getElementById('chatCreatePanel').classList.remove('active');
+            } else {
+                document.getElementById('chatWinTitle').textContent = '🔐 私人聊天 #' + roomId;
+                document.getElementById('chatCreatePanel').classList.remove('active');
+            }
+            socket.emit('chat:join', { roomId: roomId });
+        }
+
+        function createChatRoom(){
+            var key = document.getElementById('chatRoomKey').value.trim();
+            var name = document.getElementById('chatRoomName').value.trim();
+            if (!key) { alert('请输入密钥'); return; }
+            socket.emit('chat:createRoom', { key: key, name: name });
+        }
+
+        function joinChatRoom(){
+            var roomId = document.getElementById('joinRoomId').value.trim();
+            var key = document.getElementById('joinRoomKey').value.trim();
+            if (!roomId || !key) { alert('请输入房间ID和密钥'); return; }
+            socket.emit('chat:joinRoom', { roomId: roomId, key: key });
+        }
+
+        function deleteChatRoom(){
+            if (_chatRoom === 'global') return;
+            if (!confirm('确定要删除此私人聊天室吗？所有消息将被清除。')) return;
+            socket.emit('chat:deleteRoom', { roomId: _chatRoom });
+        }
+
+        function sendChatWin(){
+            var inp = document.getElementById('chatWinInput');
+            var msg = inp.value.trim();
+            if (!msg) return;
+            socket.emit('chat:send', { roomId: _chatRoom, message: msg });
+            inp.value = '';
+        }
+
+        // ===== 语音功能 =====
+        var _audioStream = null;
+        var _audioContext = null;
+        var _mediaRecorder = null;
+        var _voicePushTimer = null;
+        var _voiceSendInterval = null;
+
+        function toggleVoicePanel(){
+            var panel = document.getElementById('voicePanel');
+            var btn = document.getElementById('btnVoiceToggle');
+            panel.classList.toggle('active');
+            btn.classList.toggle('active');
+            // 更新收音频道列表
+            updateVoiceChannelList();
+        }
+
+        function updateVoiceChannelList(){
+            var sel = document.getElementById('voiceChannelSelect');
+            sel.innerHTML = '<option value="global">🌐 大厅</option>';
+            _myChatRooms.forEach(function(id){
+                sel.innerHTML += '<option value="'+id+'">🔐 '+escHtml(id)+'</option>';
+            });
+            // 如果当前频道不在列表中，回退到global
+            if (_voiceChannel !== 'global' && _myChatRooms.indexOf(_voiceChannel) < 0) {
+                _voiceChannel = 'global';
+            }
+            sel.value = _voiceChannel;
+        }
+
+        function setVoiceMode(mode){
+            _voiceMode = mode;
+            document.getElementById('voiceModeOff').classList.toggle('active', mode==='off');
+            document.getElementById('voiceModePush').classList.toggle('active', mode==='push');
+            document.getElementById('voiceModeOn').classList.toggle('active', mode==='on');
+            var status = document.getElementById('voiceStatus');
+            var btn = document.getElementById('btnVoiceToggle');
+
+            if (mode === 'off') {
+                stopVoice();
+                status.textContent = '🔇 语音已关闭';
+                status.className = 'voice-status';
+                btn.classList.remove('active');
+            } else if (mode === 'push') {
+                status.textContent = '🎤 按住说话模式 - 按住空格键说话';
+                status.className = 'voice-status';
+                btn.classList.add('active');
+                prepareAudio();
+            } else if (mode === 'on') {
+                status.textContent = '🎤 一直开启模式 - 正在监听...';
+                status.className = 'voice-status';
+                btn.classList.add('active');
+                prepareAudio();
+                startContinuousVoice();
+            }
+        }
+
+        function setVoiceChannel(channel){
+            _voiceChannel = channel;
+            // 如果当前正在传输，切换频道
+            if (_voiceMode === 'on' && _voiceActive) {
+                stopVoice();
+                startContinuousVoice();
+            }
+        }
+
+        async function prepareAudio(){
+            if (_audioStream) return;
+            try {
+                _audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            } catch(e) {
+                console.error('无法获取麦克风:', e);
+                alert('无法访问麦克风，请检查浏览器权限');
+                setVoiceMode('off');
+            }
+        }
+
+        function startContinuousVoice(){
+            if (!_audioStream) { prepareAudio().then(startContinuousVoice); return; }
+            if (_voiceSendInterval) return;
+            _voiceActive = true;
+            document.getElementById('voiceStatus').textContent = '🔴 语音传输中...';
+            document.getElementById('voiceStatus').className = 'voice-status speaking';
+            // 每500ms发送一次音频数据（简化：用文字状态代替实际音频流）
+            _voiceSendInterval = setInterval(function(){
+                socket.emit('chat:voiceActive', { roomId: _voiceChannel, active: true });
+            }, 2000);
+        }
+
+        function stopVoice(){
+            _voiceActive = false;
+            if (_voiceSendInterval) { clearInterval(_voiceSendInterval); _voiceSendInterval = null; }
+            if (_audioStream) {
+                _audioStream.getTracks().forEach(function(t){ t.stop(); });
+                _audioStream = null;
+            }
+            socket.emit('chat:voiceActive', { roomId: _voiceChannel, active: false });
+            document.getElementById('voiceStatus').textContent = '🔇 语音已停止';
+            document.getElementById('voiceStatus').className = 'voice-status';
+        }
+
+        // 空格键按住说话
+        document.addEventListener('keydown', function(e){
+            if (e.code === 'Space' && _voiceMode === 'push' && _chatOpen && !_voiceActive) {
+                // 检查焦点不在输入框
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+                e.preventDefault();
+                _voiceActive = true;
+                prepareAudio();
+                document.getElementById('voiceStatus').textContent = '🔴 正在说话...';
+                document.getElementById('voiceStatus').className = 'voice-status speaking';
+                socket.emit('chat:voiceActive', { roomId: _voiceChannel, active: true });
+            }
+        });
+        document.addEventListener('keyup', function(e){
+            if (e.code === 'Space' && _voiceMode === 'push' && _voiceActive) {
+                _voiceActive = false;
+                document.getElementById('voiceStatus').textContent = '🎤 按住说话模式 - 按住空格键说话';
+                document.getElementById('voiceStatus').className = 'voice-status';
+                socket.emit('chat:voiceActive', { roomId: _voiceChannel, active: false });
+            }
+        });
+
+        // 收到他人语音状态
+        socket.on('chat:voiceStatus', function(d){
+            if (d.roomId !== _chatRoom && d.roomId !== _voiceChannel) return;
+            // 在消息区显示语音状态
+            if (d.active && d.username !== myUsername) {
+                // 可以在这里添加语音动画指示
+                var title = document.getElementById('chatWinTitle');
+                if (!title.dataset.voiceFlash) {
+                    title.dataset.voiceFlash = '1';
+                    title.style.color = '#3fb950';
+                    setTimeout(function(){ title.style.color = ''; delete title.dataset.voiceFlash; }, 1500);
+                }
+            }
+        });
+
+        // ===== 收到聊天消息 =====
+        socket.on('chat:receive', function(d){
+            var msgs = document.getElementById('chatWinMsgs');
+            if (d.roomId !== _chatRoom) return;
+            var ph = msgs.querySelector('div:first-child');
+            if (ph && ph.style && ph.style.textAlign === 'center' && !ph.classList.contains('cmsg')) {
+                ph.remove();
+            }
+            var div = document.createElement('div');
+            div.className = 'cmsg';
+            div.style.color = _chatStyle.color;
+            div.style.fontSize = _chatStyle.size + 'px';
+            div.style.lineHeight = '1.6';
+            div.style.wordBreak = 'break-word';
+            div.style.padding = '2px 0';
+            var isMe = d.username === myUsername;
+            if (d.system) {
+                div.style.textAlign = 'center';
+                div.style.color = '#666';
+                div.style.fontSize = '11px';
+                div.textContent = d.message;
+            } else {
+                div.innerHTML = '<b style="color:'+(isMe?'#3fb950':'#a29bfe')+'">'+(isMe?'你':escHtml(d.username))+'</b> ' + escHtml(d.message) + ' <span style="font-size:10px;color:#555">'+escHtml(d.time||'')+'</span>';
+            }
+            msgs.appendChild(div);
+            msgs.scrollTop = msgs.scrollHeight;
+        });
+
+        // 房间列表更新
+        socket.on('chat:roomList', function(d){
+            var sel = document.getElementById('chatRoomSelect');
+            sel.innerHTML = '<option value="global">🌐 大厅</option>';
+            _myChatRooms = [];
+            _myRoomsData = [];
+            (d.rooms || []).forEach(function(r){
+                sel.innerHTML += '<option value="'+r.id+'">🔐 '+escHtml(r.name||r.id)+'</option>';
+                if (r.createdBy === myUsername) {
+                    _myChatRooms.push(r.id);
+                    _myRoomsData.push(r);
+                }
+            });
+            if (_chatRoom !== 'global' && !(d.rooms||[]).some(function(r){ return r.id === _chatRoom; })) {
+                sel.value = 'global';
+            } else {
+                sel.value = _chatRoom;
+            }
+            // 更新删除按钮
+            var delBtn = document.getElementById('btnDeleteRoom');
+            if (_chatRoom !== 'global' && _myChatRooms.indexOf(_chatRoom) >= 0) {
+                delBtn.classList.add('visible');
+            } else {
+                delBtn.classList.remove('visible');
+            }
+            // 更新语音频道列表
+            updateVoiceChannelList();
+            // 在大厅时渲染我的房间列表
+            if (_chatRoom === 'global') renderMyRooms();
+        });
+
+        // 加入房间结果
+        socket.on('chat:joinResult', function(d){
+            if (d.success) {
+                var msgs = document.getElementById('chatWinMsgs');
+                msgs.innerHTML = '';
+                (d.history || []).forEach(function(m){
+                    var div = document.createElement('div');
+                    div.className = 'cmsg';
+                    div.style.color = _chatStyle.color;
+                    div.style.fontSize = _chatStyle.size + 'px';
+                    div.style.lineHeight = '1.6';
+                    div.style.wordBreak = 'break-word';
+                    div.style.padding = '2px 0';
+                    var isMe = m.username === myUsername;
+                    if (m.system) {
+                        div.style.textAlign = 'center';
+                        div.style.color = '#666';
+                        div.style.fontSize = '11px';
+                        div.textContent = m.message;
+                    } else {
+                        div.innerHTML = '<b style="color:'+(isMe?'#3fb950':'#a29bfe')+'">'+(isMe?'你':escHtml(m.username))+'</b> ' + escHtml(m.message) + ' <span style="font-size:10px;color:#555">'+escHtml(m.time||'')+'</span>';
+                    }
+                    msgs.appendChild(div);
+                });
+                if (msgs.children.length === 0) {
+                    msgs.innerHTML = '<div style="text-align:center;color:#666;font-size:12px;padding:20px">暂无消息</div>';
+                }
+                msgs.scrollTop = msgs.scrollHeight;
+                document.getElementById('chatRoomSelect').value = _chatRoom;
+                document.getElementById('chatCreatePanel').classList.remove('active');
+                // 更新删除按钮
+                var delBtn = document.getElementById('btnDeleteRoom');
+                if (_chatRoom !== 'global' && _myChatRooms.indexOf(_chatRoom) >= 0) {
+                    delBtn.classList.add('visible');
+                }
+            } else {
+                alert(d.error || '加入失败');
+            }
+        });
+
+        // 创建房间结果
+        socket.on('chat:createResult', function(d){
+            if (d.success) {
+                document.getElementById('chatRoomName').value = '';
+                document.getElementById('chatRoomKey').value = '';
+                document.getElementById('chatCreatePanel').classList.remove('active');
+                _chatRoom = d.roomId;
+                _myChatRooms.push(d.roomId);
+                document.getElementById('chatWinTitle').textContent = '🔐 私人聊天 #' + d.roomId;
+                document.getElementById('btnDeleteRoom').classList.add('visible');
+                updateVoiceChannelList();
+                socket.emit('chat:join', { roomId: d.roomId });
+            } else {
+                alert(d.error || '创建失败');
+            }
+        });
+
+        // 删除房间结果
+        socket.on('chat:deleteResult', function(d){
+            if (d.success) {
+                _chatRoom = 'global';
+                document.getElementById('chatWinTitle').textContent = '💬 大厅聊天';
+                document.getElementById('btnDeleteRoom').classList.remove('visible');
+                document.getElementById('btnMembers').classList.remove('visible');
+                document.getElementById('membersPanel').classList.remove('active');
+                _myChatRooms = _myChatRooms.filter(function(id){ return id !== d.roomId; });
+                _myRoomsData = _myRoomsData.filter(function(r){ return r.id !== d.roomId; });
+                updateVoiceChannelList();
+                socket.emit('chat:join', { roomId: 'global' });
+                renderMyRooms();
+            } else {
+                alert(d.error || '删除失败');
+            }
+        });
+
+        // 被踢出房间
+        socket.on('chat:kicked', function(d){
+            alert(d.reason);
+            if (_chatRoom === d.roomId) {
+                _chatRoom = 'global';
+                document.getElementById('chatWinTitle').textContent = '💬 大厅聊天';
+                document.getElementById('btnDeleteRoom').classList.remove('visible');
+                document.getElementById('btnMembers').classList.remove('visible');
+                document.getElementById('membersPanel').classList.remove('active');
+                socket.emit('chat:join', { roomId: 'global' });
+            }
+        });
+
+        // 成员列表更新
+        socket.on('chat:members', function(d){
+            if (d.roomId !== _chatRoom) return;
+            var list = document.getElementById('membersList');
+            var isOwner = d.owner === myUsername;
+            var html = '';
+            (d.members || []).forEach(function(m){
+                var isMe = m.username === myUsername;
+                var isRoomOwner = m.username === d.owner;
+                html += '<div class="member-item">';
+                html += '<span class="member-name">' + escHtml(m.username) + '</span>';
+                if (isRoomOwner) html += '<span class="member-tag owner">房主</span>';
+                if (isMe) html += '<span class="member-tag self">我</span>';
+                // 房主可以踢其他人
+                if (isOwner && !isMe) {
+                    html += '<button class="btn-kick" onclick="kickMember(\'' + m.socketId + '\')">踢出</button>';
+                }
+                html += '</div>';
+            });
+            if ((d.members || []).length === 0) {
+                html = '<div style="color:#666;font-size:11px;text-align:center">暂无成员</div>';
+            }
+            list.innerHTML = html;
+        });
+
+        // 踢人结果
+        socket.on('chat:kickResult', function(d){
+            if (d.success) {
+                // 刷新成员列表
+                socket.emit('chat:getMembers', { roomId: _chatRoom });
+            } else {
+                alert(d.error || '操作失败');
+            }
+        });
+
+        function kickMember(socketId){
+            if (!confirm('确定要踢出该成员吗？')) return;
+            socket.emit('chat:kick', { roomId: _chatRoom, targetSocketId: socketId });
+        }
+
+        // 渲染我的房间列表（大厅用）
+        var _myRoomsData = []; // { id, name, createdBy, memberCount }
+        function renderMyRooms(){
+            var list = document.getElementById('myRoomsList');
+            if (_myRoomsData.length === 0) {
+                list.innerHTML = '<div style="color:#666;font-size:11px;text-align:center">暂无创建的私人聊天室</div>';
+                return;
+            }
+            var html = '';
+            _myRoomsData.forEach(function(r){
+                html += '<div class="my-room-item">';
+                html += '<div class="room-info">';
+                html += '<div class="room-name-text">🔐 ' + escHtml(r.name || r.id) + '</div>';
+                html += '<div class="room-meta">ID: ' + escHtml(r.id) + ' | 👥 ' + (r.memberCount || 0) + '人</div>';
+                html += '</div>';
+                html += '<div class="room-actions">';
+                html += '<button class="btn-enter" onclick="switchChatRoom(\'' + r.id + '\')">进入</button>';
+                html += '<button onclick="manageRoomMembers(\'' + r.id + '\')">👥</button>';
+                html += '<button class="btn-del" onclick="deleteRoomFromLobby(\'' + r.id + '\')">🗑️</button>';
+                html += '</div>';
+                html += '</div>';
+            });
+            list.innerHTML = html;
+        }
+
+        function manageRoomMembers(roomId){
+            // 临时切换到该房间查看成员
+            var prevRoom = _chatRoom;
+            _chatRoom = roomId;
+            document.getElementById('membersPanel').classList.add('active');
+            document.getElementById('btnMembers').classList.add('visible');
+            document.getElementById('btnDeleteRoom').classList.add('visible');
+            socket.emit('chat:getMembers', { roomId: roomId });
+            // 点击关闭成员面板时恢复
+            var restore = function(){
+                document.getElementById('membersPanel').classList.remove('active');
+                document.getElementById('btnMembers').classList.remove('visible');
+                document.getElementById('btnDeleteRoom').classList.remove('visible');
+                _chatRoom = prevRoom;
+                document.getElementById('membersPanel').removeEventListener('transitionend', restore);
+            };
+            // 简单方案：3秒后自动恢复（或手动关闭）
+            setTimeout(function(){
+                if (_chatRoom === roomId) {
+                    _chatRoom = prevRoom;
+                    document.getElementById('membersPanel').classList.remove('active');
+                    document.getElementById('btnMembers').classList.remove('visible');
+                    document.getElementById('btnDeleteRoom').classList.remove('visible');
+                }
+            }, 10000);
+        }
+
+        function deleteRoomFromLobby(roomId){
+            if (!confirm('确定要删除此私人聊天室吗？所有消息将被清除，所有成员将被踢出。')) return;
+            socket.emit('chat:deleteRoom', { roomId: roomId });
+        }
+
+        function escHtml(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
+
+        // ===== 反作弊系统 =====
+        // 生成简单设备指纹
+        var _deviceFingerprint = '';
+        (function() {
+            var fp = [];
+            fp.push(navigator.hardwareConcurrency || '?');
+            fp.push(navigator.deviceMemory || '?');
+            fp.push(screen.width+'x'+screen.height+'x'+screen.colorDepth);
+            fp.push(navigator.language);
+            fp.push(Intl.DateTimeFormat().resolvedOptions().timeZone);
+            _deviceFingerprint = fp.join('|');
+        })();
+        var _clickTimes = [];
+        var _antiCheatWarned = false;
+        document.addEventListener('click', function(e) {
+            var now = Date.now();
+            _clickTimes.push(now);
+            _clickTimes = _clickTimes.filter(function(t) { return now - t < 2000; });
+        });
+        // 每5秒检测连点器
+        setInterval(function() {
+            var now = Date.now();
+            _clickTimes = _clickTimes.filter(function(t) { return now - t < 2000; });
+            if (_clickTimes.length > 15 && !_antiCheatWarned) {
+                _antiCheatWarned = true;
+                alert('⚠️ 威虫反作弊检测到异常高频点击！累计封禁天数累加，本次+3天！');
+                socket.emit('antiCheat:report', { deviceFingerprint: _deviceFingerprint });
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

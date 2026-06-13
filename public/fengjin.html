@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>封禁测试 - 威虫反作弊</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0d1117;
+    color: #c9d1d9;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+}
+h1 { font-size: 28px; margin-bottom: 10px; color: #58a6ff; }
+.subtitle { color: #8b949e; margin-bottom: 30px; font-size: 14px; }
+
+.card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 620px;
+    margin-bottom: 20px;
+}
+.card h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+    color: #f0f6fc;
+    border-bottom: 1px solid #21262d;
+    padding-bottom: 10px;
+}
+
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-danger { background: #da3633; color: #fff; }
+.btn-danger:hover { background: #f85149; }
+.btn-warn { background: #d29922; color: #000; }
+.btn-warn:hover { background: #e3b341; }
+.btn-gray { background: #21262d; color: #c9d1d9; }
+.btn-gray:hover { background: #30363d; }
+.btn-green { background: #238636; color: #fff; }
+.btn-green:hover { background: #2ea043; }
+
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+
+.click-zone {
+    background: #0d1117;
+    border: 2px dashed #30363d;
+    border-radius: 12px;
+    padding: 50px 20px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    margin-bottom: 16px;
+    transition: all 0.15s;
+}
+.click-zone:hover { border-color: #58a6ff; background: #1a1f2b; }
+.click-zone:active { background: #1f2937; transform: scale(0.98); }
+.click-zone .big { font-size: 48px; margin-bottom: 10px; }
+.click-zone .label { font-size: 16px; color: #8b949e; }
+.click-zone .counter { font-size: 36px; font-weight: 700; color: #58a6ff; margin-top: 8px; }
+
+.stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.stat-box {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+}
+.stat-box .val { font-size: 28px; font-weight: 700; color: #f0883e; }
+.stat-box .lbl { font-size: 11px; color: #8b949e; margin-top: 4px; }
+.stat-box .val.danger { color: #f85149; }
+.stat-box .val.safe { color: #3fb950; }
+
+.ban-sim {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.ban-box {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+}
+.ban-box .times { font-size: 32px; font-weight: 700; color: #f85149; }
+.ban-box .days { font-size: 14px; color: #d29922; margin-top: 4px; }
+.ban-box .lbl { font-size: 11px; color: #8b949e; }
+
+.ban-timeline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.ban-step {
+    background: #21262d;
+    border-radius: 8px;
+    padding: 8px 14px;
+    text-align: center;
+    min-width: 60px;
+    transition: all 0.3s;
+}
+.ban-step.active {
+    background: #da3633;
+    box-shadow: 0 0 12px rgba(218, 54, 51, 0.4);
+}
+.ban-step .n { font-size: 20px; font-weight: 700; color: #f0f6fc; }
+.ban-step .d { font-size: 11px; color: #8b949e; }
+.ban-step.active .d { color: rgba(255,255,255,0.7); }
+.ban-arrow { color: #484f58; font-size: 18px; }
+
+.log-area {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 8px;
+    padding: 12px;
+    height: 220px;
+    overflow-y: auto;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.log-entry { padding: 2px 0; }
+.log-entry.warn { color: #d29922; }
+.log-entry.error { color: #f85149; }
+.log-entry.info { color: #58a6ff; }
+.log-entry.success { color: #3fb950; }
+
+.banner {
+    background: rgba(88, 166, 255, 0.08);
+    border: 1px solid rgba(88, 166, 255, 0.2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 16px;
+    text-align: center;
+    color: #58a6ff;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.alert-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+.alert-box {
+    background: #161b22;
+    border: 2px solid #f85149;
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    max-width: 420px;
+    animation: shake 0.5s;
+}
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%,60% { transform: translateX(-8px); }
+    40%,80% { transform: translateX(8px); }
+}
+.alert-box .icon { font-size: 56px; margin-bottom: 12px; }
+.alert-box h3 { color: #f85149; font-size: 22px; margin-bottom: 8px; }
+.alert-box .msg { color: #c9d1d9; margin-bottom: 6px; }
+.alert-box .ban-info { color: #d29922; font-weight: 700; font-size: 16px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<h1>🔨 封禁模拟测试</h1>
+<p class="subtitle">威虫反作弊 · 连点器检测 · 纯本地模拟</p>
+
+<div class="card">
+    <h2>🖱️ 点击测试区</h2>
+    <div class="click-zone" id="clickZone">
+        <div class="big">👆</div>
+        <div class="label">疯狂点击这里，或用下方按钮模拟连点器</div>
+        <div class="counter" id="clickCount">0</div>
+    </div>
+    <div class="stats">
+        <div class="stat-box">
+            <div class="val safe" id="cps2s">0</div>
+            <div class="lbl">2秒内点击数</div>
+        </div>
+        <div class="stat-box">
+            <div class="val safe" id="cpsMax">0</div>
+            <div class="lbl">2秒内最高记录</div>
+        </div>
+        <div class="stat-box">
+            <div class="val" id="totalClicks">0</div>
+            <div class="lbl">总点击数</div>
+        </div>
+    </div>
+    <div class="btn-row">
+        <button class="btn btn-danger" onclick="rapidFire()">⚡ 模拟连点器 (30次瞬间)</button>
+        <button class="btn btn-warn" onclick="rapidFire16()">🟡 模拟临界 (16次瞬间)</button>
+        <button class="btn btn-gray" onclick="resetClicks()">🔄 重置</button>
+    </div>
+</div>
+
+<div class="card">
+    <h2>📊 封禁模拟状态</h2>
+    <div class="ban-sim">
+        <div class="ban-box">
+            <div class="times" id="banTimes">0</div>
+            <div class="lbl">累计违规次数</div>
+        </div>
+        <div class="ban-box">
+            <div class="days" id="banDays">0天</div>
+            <div class="lbl">本次封禁天数</div>
+        </div>
+        <div class="ban-box">
+            <div class="days" id="totalBanDays">0天</div>
+            <div class="lbl">累计总封禁天数</div>
+        </div>
+    </div>
+    <div class="ban-timeline" id="banTimeline">
+        <div class="ban-step"><div class="n">1st</div><div class="d">3天</div></div>
+        <div class="ban-arrow">→</div>
+        <div class="ban-step"><div class="n">2nd</div><div class="d">6天</div></div>
+        <div class="ban-arrow">→</div>
+        <div class="ban-step"><div class="n">3rd</div><div class="d">9天</div></div>
+        <div class="ban-arrow">→</div>
+        <div class="ban-step"><div class="n">4th</div><div class="d">12天</div></div>
+        <div class="ban-arrow">→</div>
+        <div class="ban-step"><div class="n">5th</div><div class="d">15天</div></div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>📋 检测日志</h2>
+    <div class="log-area" id="logArea">
+        <div class="log-entry info">🟢 测试面板已就绪 — 纯本地模拟，无需连接服务器</div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:10px;">
+        <button class="btn btn-gray" onclick="clearLog()">清空日志</button>
+        <button class="btn btn-green" onclick="fullReset()">🔄 完全重置（清违规记录）</button>
+    </div>
+</div>
+
+<div class="banner">
+    🛡️ 威虫反作弊正在运行～请不要作弊～
+    <br><span style="font-size:12px;color:#8b949e;">规则: 2秒内 >15次点击触发封禁 · 每次+3天累加 · 此页仅本地模拟，不影响正式服务器</span>
+</div>
+
+<!-- 封禁弹窗 -->
+<div class="alert-overlay" id="alertOverlay" style="display:none;">
+    <div class="alert-box">
+        <div class="icon">🚫</div>
+        <h3 id="alertTitle">检测到连点器！</h3>
+        <div class="msg" id="alertMsg"></div>
+        <div class="ban-info" id="alertBanInfo"></div>
+        <button class="btn btn-gray" style="margin-top:12px;" onclick="dismissAlert()">我知道了</button>
+    </div>
+</div>
+
+<script>
+// ========== 状态 ==========
+var _clickTimes = [];
+var _clickMax = 0;
+var _totalClicks = 0;
+var _antiCheatWarned = false;
+var _detectInterval = null;
+var _banCount = 0;       // 累计违规次数
+var _totalBanDays = 0;   // 累计总封禁天数
+
+// ========== 检测引擎 (每500ms跑一次) ==========
+function startDetection() {
+    _clickTimes = [];
+    _clickMax = 0;
+    _totalClicks = 0;
+    _antiCheatWarned = false;
+    updateUI();
+
+    if (_detectInterval) clearInterval(_detectInterval);
+    _detectInterval = setInterval(function() {
+        var now = Date.now();
+        _clickTimes = _clickTimes.filter(function(t) { return now - t < 2000; });
+        var count = _clickTimes.length;
+        if (count > _clickMax) _clickMax = count;
+
+        document.getElementById('cps2s').textContent = count;
+        document.getElementById('cps2s').className = count > 15 ? 'val danger' : 'val safe';
+        document.getElementById('cpsMax').textContent = _clickMax;
+        document.getElementById('cpsMax').className = _clickMax > 15 ? 'val danger' : 'val safe';
+
+        if (count > 15 && !_antiCheatWarned) {
+            _antiCheatWarned = true;
+            triggerBan(count);
+        }
+    }, 500);
+}
+
+function triggerBan(clickCount) {
+    _banCount++;
+    var banDays = _banCount * 3;
+    _totalBanDays += banDays;
+
+    addLog('error', '🚨 检测到连点器! 2秒内点击 ' + clickCount + ' 次 (阈值: >15)');
+    addLog('error', '⛔ 第 ' + _banCount + ' 次违规！封禁 ' + banDays + ' 天！累计总封禁 ' + _totalBanDays + ' 天');
+
+    // 更新封禁状态UI
+    document.getElementById('banTimes').textContent = _banCount;
+    document.getElementById('banDays').textContent = banDays + '天';
+    document.getElementById('totalBanDays').textContent = _totalBanDays + '天';
+
+    // 更新时间线
+    var steps = document.querySelectorAll('.ban-step');
+    steps.forEach(function(s, i) {
+        if (i < _banCount) s.classList.add('active');
+        else s.classList.remove('active');
+    });
+
+    // 弹窗
+    document.getElementById('alertTitle').textContent = '🚫 检测到连点器！';
+    document.getElementById('alertMsg').textContent = '2秒内点击了 ' + clickCount + ' 次，超过阈值 15 次';
+    document.getElementById('alertBanInfo').textContent = '第 ' + _banCount + ' 次违规 · 封禁 ' + banDays + ' 天 · 累计封禁 ' + _totalBanDays + ' 天';
+    document.getElementById('alertOverlay').style.display = 'flex';
+}
+
+function dismissAlert() {
+    document.getElementById('alertOverlay').style.display = 'none';
+}
+
+function updateUI() {
+    document.getElementById('clickCount').textContent = _clickTimes.length;
+    document.getElementById('cps2s').textContent = _clickTimes.length;
+    document.getElementById('cpsMax').textContent = _clickMax;
+    document.getElementById('totalClicks').textContent = _totalClicks;
+}
+
+// ========== 点击事件 ==========
+document.getElementById('clickZone').addEventListener('click', function() {
+    var now = Date.now();
+    _clickTimes.push(now);
+    _totalClicks++;
+    updateUI();
+});
+
+// ========== 模拟按钮 ==========
+function rapidFire() {
+    addLog('warn', '⚡ 模拟连点器: 瞬间注入30次点击...');
+    _antiCheatWarned = false;
+    var now = Date.now();
+    for (var i = 0; i < 30; i++) {
+        _clickTimes.push(now);
+        _totalClicks++;
+    }
+    updateUI();
+    addLog('info', '⚡ 已注入30次点击，等待检测周期(500ms)...');
+}
+
+function rapidFire16() {
+    addLog('warn', '🟡 模拟临界: 瞬间注入16次点击 (刚好超过阈值)...');
+    _antiCheatWarned = false;
+    var now = Date.now();
+    for (var i = 0; i < 16; i++) {
+        _clickTimes.push(now);
+        _totalClicks++;
+    }
+    updateUI();
+    addLog('info', '🟡 已注入16次点击，等待检测周期...');
+}
+
+function resetClicks() {
+    _clickTimes = [];
+    _clickMax = 0;
+    _totalClicks = 0;
+    _antiCheatWarned = false;
+    updateUI();
+    addLog('info', '🔄 点击计数已重置');
+}
+
+function fullReset() {
+    resetClicks();
+    _banCount = 0;
+    _totalBanDays = 0;
+    document.getElementById('banTimes').textContent = '0';
+    document.getElementById('banDays').textContent = '0天';
+    document.getElementById('totalBanDays').textContent = '0天';
+    var steps = document.querySelectorAll('.ban-step');
+    steps.forEach(function(s) { s.classList.remove('active'); });
+    addLog('success', '🔄 完全重置：违规记录已清零');
+}
+
+// ========== 日志 ==========
+function addLog(type, msg) {
+    var area = document.getElementById('logArea');
+    var time = new Date().toLocaleTimeString();
+    var entry = document.createElement('div');
+    entry.className = 'log-entry ' + type;
+    entry.textContent = '[' + time + '] ' + msg;
+    area.appendChild(entry);
+    area.scrollTop = area.scrollHeight;
+}
+
+function clearLog() {
+    document.getElementById('logArea').innerHTML = '';
+    addLog('info', '🟢 日志已清空');
+}
+
+// ========== 启动 ==========
+addLog('info', '🟢 封禁模拟测试面板已就绪');
+addLog('info', '📋 规则: 2秒内 >15 次点击触发封禁');
+addLog('info', '📐 累加: 第N次违规 = N×3天封禁');
+addLog('info', '🔒 纯本地模拟，无需登录，不连服务器');
+startDetection();
+</script>
+</body>
+</html>

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin 后台 - 卡牌对战</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+            background: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+        }
+        .header {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .header h1 {
+            font-size: 18px;
+            color: #f0883e;
+        }
+        .header-right {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            background: #21262d;
+            color: #c9d1d9;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.15s;
+        }
+        .btn:hover { background: #30363d; }
+        .btn-danger { color: #f85149; border-color: #f85149; }
+        .btn-danger:hover { background: rgba(248,81,73,0.15); }
+        .btn-success { color: #3fb950; border-color: #3fb950; }
+        .btn-success:hover { background: rgba(63,185,80,0.15); }
+
+        .main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .stat-card .label {
+            font-size: 12px;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 700;
+        }
+        .stat-card .value.green { color: #3fb950; }
+        .stat-card .value.orange { color: #f0883e; }
+        .stat-card .value.blue { color: #58a6ff; }
+        .stat-card .value.red { color: #f85149; }
+
+        .section {
+            margin-bottom: 24px;
+        }
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .table-wrap {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            text-align: left;
+            padding: 10px 16px;
+            background: #0d1117;
+            color: #8b949e;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #30363d;
+        }
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #21262d;
+        }
+        tr:last-child td { border-bottom: none; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge.green { background: rgba(63,185,80,0.2); color: #3fb950; }
+        .badge.yellow { background: rgba(210,153,34,0.2); color: #d29922; }
+        .badge.red { background: rgba(248,81,73,0.2); color: #f85149; }
+        .badge.blue { background: rgba(88,166,255,0.2); color: #58a6ff; }
+
+        .log-container {
+            max-height: 400px;
+            overflow-y: auto;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid #161b22;
+        }
+        .log-time { color: #484f58; margin-right: 8px; }
+        .log-type { font-weight: 600; margin-right: 6px; }
+        .log-type.info { color: #58a6ff; }
+        .log-type.match { color: #3fb950; }
+        .log-type.game { color: #f0883e; }
+        .log-type.warn { color: #d29922; }
+        .log-type.error { color: #f85149; }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+        .tab {
+            padding: 8px 16px;
+            border-radius: 6px 6px 0 0;
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-bottom: none;
+            color: #8b949e;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .tab.active {
+            background: #161b22;
+            color: #f0883e;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #484f58;
+        }
+
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #8b949e;
+        }
+        .auto-refresh input { accent-color: #f0883e; }
+
+        @media (max-width: 600px) {
+            .main { padding: 12px; }
+            .stats-row { grid-template-columns: 1fr 1fr; }
+            .stat-card .value { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚙️ 服务器管理后台</h1>
+        <div class="header-right">
+            <label class="auto-refresh">
+                <input type="checkbox" id="autoRefresh" checked onchange="toggleAutoRefresh()">
+                自动刷新 (5s)
+            </label>
+            <button class="btn" onclick="refreshAll()">🔄 刷新</button>
+            <button class="btn btn-danger" onclick="confirmRestart()">⚠ 重启服务器</button>
+            <a class="btn btn-success" href="/downloads/restart.exe" target="_blank" style="text-decoration:none;display:inline-block;">💻 下载 EXE</a>
+            <button class="btn" onclick="window.location.href='/'">← 返回游戏</button>
+        </div>
+    </div>
+
+    <div class="main">
+        <!-- 统计卡片 -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="label">活跃连接</div>
+                <div class="value blue" id="statClients">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">活跃房间</div>
+                <div class="value green" id="statRooms">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">等待匹配</div>
+                <div class="value orange" id="statWaiting">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">运行时长</div>
+                <div class="value" id="statUptime" style="color:#c9d1d9;">—</div>
+            </div>
+        </div>
+
+        <!-- 活跃房间 -->
+        <div class="section">
+            <div class="section-title">
+                活跃房间
+                <span style="font-size:12px;color:#484f58;">共 <span id="roomCount">0</span> 个</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>房间号</th>
+                            <th>玩家数</th>
+                            <th>玩家</th>
+                            <th>回合</th>
+                            <th>HP (P1 / P2)</th>
+                            <th>当前回合</th>
+                        </tr>
+                    </thead>
+                    <tbody id="roomTableBody">
+                        <tr><td colspan="6" class="empty-state">暂无活跃房间</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 标签页：日志 / 游戏记录 / 连接记录 -->
+        <div class="section">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('serverLogs')">服务器日志</button>
+                <button class="tab" onclick="switchTab('gameRecords')">游戏记录</button>
+                <button class="tab" onclick="switchTab('connLogs')">连接记录</button>
+                <button class="tab" onclick="switchTab('users')">用户管理</button>
+            </div>
+
+            <div id="tab-serverLogs" class="log-container">
+                <div class="empty-state">加载中...</div>
+            </div>
+            <div id="tab-gameRecords" class="log-container" style="display:none;">
+                <div class="empty-state">加载中...</div>
+            </div>
+            <div id="tab-connLogs" class="log-container" style="display:none;">
+                <div class="empty-state">加载中...</div>
+            </div>
+            <div id="tab-users" class="log-container" style="display:none;">
+                <div class="empty-state">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let autoRefreshTimer = null;
+        let currentTab = 'serverLogs';
+
+        function toggleAutoRefresh() {
+            const checked = document.getElementById('autoRefresh').checked;
+            if (checked) {
+                autoRefreshTimer = setInterval(refreshAll, 5000);
+            } else {
+                clearInterval(autoRefreshTimer);
+            }
+        }
+
+        function refreshAll() {
+            socket.emit('admin:stats');
+        }
+
+        function confirmRestart() {
+            if (confirm('⚠️ 确定要重启服务器吗？\n\n所有房间将被清除，所有玩家将被断开连接！')) {
+                socket.emit('admin:restart');
+            }
+        }
+
+        function switchTab(name) {
+            currentTab = name;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.log-container').forEach(c => c.style.display = 'none');
+            document.getElementById('tab-' + name).style.display = 'block';
+            const tabBtns = document.querySelectorAll('.tab');
+            for (let i = 0; i < tabBtns.length; i++) {
+                if (tabBtns[i].textContent.includes('服务器日志') && name === 'serverLogs') tabBtns[i].classList.add('active');
+                if (tabBtns[i].textContent.includes('游戏记录') && name === 'gameRecords') tabBtns[i].classList.add('active');
+                if (tabBtns[i].textContent.includes('连接记录') && name === 'connLogs') tabBtns[i].classList.add('active');
+                if (tabBtns[i].textContent.includes('用户管理') && name === 'users') tabBtns[i].classList.add('active');
+            }
+        }
+
+        function formatUptime(seconds) {
+            if (!seconds && seconds !== 0) return '—';
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
+            const parts = [];
+            if (h > 0) parts.push(h + 'h');
+            if (m > 0) parts.push(m + 'm');
+            parts.push(s + 's');
+            return parts.join(' ');
+        }
+
+        function formatTime(iso) {
+            const d = new Date(iso);
+            return d.toLocaleTimeString('zh-CN', { hour12: false });
+        }
+
+        // ========== Socket 事件 ==========
+        socket.on('admin:stats', (data) => {
+            // 统计卡片
+            document.getElementById('statClients').textContent = data.clientCount || 0;
+            document.getElementById('statRooms').textContent = data.roomCount || 0;
+            document.getElementById('statWaiting').textContent = data.waitingPlayer || '无';
+            document.getElementById('statUptime').textContent = formatUptime(data.uptime);
+            document.getElementById('roomCount').textContent = data.roomCount || 0;
+
+            // 房间列表
+            const tbody = document.getElementById('roomTableBody');
+            if (!data.rooms || data.rooms.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">暂无活跃房间</td></tr>';
+            } else {
+                tbody.innerHTML = data.rooms.map(r => `
+                    <tr>
+                        <td><strong>${r.roomId}</strong></td>
+                        <td><span class="badge ${r.playerCount >= 2 ? 'green' : 'yellow'}">${r.playerCount}/2</span></td>
+                        <td style="font-family:monospace;font-size:12px;">${r.players.join('<br>')}</td>
+                        <td>第 ${r.round} 回合</td>
+                        <td>${r.player1Hp} / ${r.player2Hp}</td>
+                        <td><span class="badge blue">${r.turn || '—'}</span></td>
+                    </tr>
+                `).join('');
+            }
+
+            // 服务器日志
+            if (data.serverLogs && data.serverLogs.length > 0) {
+                document.getElementById('tab-serverLogs').innerHTML = data.serverLogs.slice().reverse().map(l => {
+                    const typeClass = l.type || 'info';
+                    return `<div class="log-entry">
+                        <span class="log-time">${formatTime(l.time)}</span>
+                        <span class="log-type ${typeClass}">[${l.type.toUpperCase()}]</span>
+                        ${l.message}
+                    </div>`;
+                }).join('');
+            }
+
+            // 游戏记录
+            if (data.gameRecords && data.gameRecords.length > 0) {
+                document.getElementById('tab-gameRecords').innerHTML = data.gameRecords.slice().reverse().map(r => `
+                    <div class="log-entry">
+                        <span class="log-time">${formatTime(r.time)}</span>
+                        <span class="log-type game">[GAME]</span>
+                        房间 <strong>${r.roomId}</strong> |
+                        ${r.player1.substring(0,8)} vs ${r.player2.substring(0,8)} |
+                        胜者: <span style="color:#3fb950;">${r.winner ? r.winner.substring(0,8) : '—'}</span> |
+                        共 ${r.rounds} 回合
+                    </div>
+                `).join('');
+            } else {
+                document.getElementById('tab-gameRecords').innerHTML = '<div class="empty-state">暂无游戏记录</div>';
+            }
+
+            // 连接记录
+            if (data.connectionLogs && data.connectionLogs.length > 0) {
+                document.getElementById('tab-connLogs').innerHTML = data.connectionLogs.slice().reverse().map(l => {
+                    const isConnect = l.event === 'connect';
+                    return `<div class="log-entry">
+                        <span class="log-time">${formatTime(l.time)}</span>
+                        <span class="log-type ${isConnect ? 'match' : 'error'}">[${l.event.toUpperCase()}]</span>
+                        ${l.socketId.substring(0, 8)}
+                    </div>`;
+                }).join('');
+            } else {
+                document.getElementById('tab-connLogs').innerHTML = '<div class="empty-state">暂无连接记录</div>';
+            }
+
+            // 用户列表
+            if (data.users && data.users.length > 0) {
+                document.getElementById('tab-users').innerHTML = data.users.map(u => `
+                    <div class="log-entry" style="display:flex;align-items:center;justify-content:space-between">
+                        <span>
+                            <strong>${u.username}</strong>
+                            <span class="badge blue">Lv.${u.level}</span>
+                            <span style="color:#888;font-size:11px">⭐${u.exp} 🪙${u.coins}</span>
+                            <span style="color:#484f58;font-size:11px;margin-left:8px">${u.created_at ? u.created_at.substring(0,10) : ''}</span>
+                        </span>
+                        <button class="btn" style="padding:2px 10px;font-size:11px;color:#f85149;border-color:#f85149;width:auto;margin:0" onclick="deleteUser('${u.username}')">删除</button>
+                    </div>
+                `).join('');
+            } else {
+                document.getElementById('tab-users').innerHTML = '<div class="empty-state">暂无用户</div>';
+            }
+        });
+
+        socket.on('server:restarted', (data) => {
+            alert('✅ ' + data.message);
+            refreshAll();
+        });
+
+        socket.on('admin:userDeleted', (data) => {
+            alert('✅ 用户 ' + data.username + ' 已删除');
+            refreshAll();
+        });
+
+        function deleteUser(username) {
+            if (confirm('⚠️ 确定要删除用户 "' + username + '" 吗？\n\n该操作不可撤销！')) {
+                socket.emit('admin:deleteUser', { username });
+            }
+        }
+
+        // 初始加载
+        refreshAll();
+        autoRefreshTimer = setInterval(refreshAll, 5000);
+    </script>
+</body>
+</html>

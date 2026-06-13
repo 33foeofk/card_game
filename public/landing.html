@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡牌对战 - 选择设备</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #0d0d1a 0%, #1a1a2e 40%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #eee;
+        }
+        .landing-container {
+            text-align: center;
+            padding: 40px 20px;
+            max-width: 600px;
+            width: 100%;
+        }
+        .logo {
+            font-size: 64px;
+            margin-bottom: 8px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        h1 {
+            font-size: 36px;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .tagline {
+            color: #888;
+            font-size: 16px;
+            margin-bottom: 48px;
+        }
+
+        .device-options {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .device-card {
+            background: rgba(255,255,255,0.06);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 32px 24px;
+            width: 220px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .device-card:hover {
+            border-color: #ffd200;
+            background: rgba(255,210,0,0.08);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(255,210,0,0.1);
+        }
+        .device-icon {
+            font-size: 56px;
+            margin-bottom: 16px;
+            display: block;
+        }
+        .device-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .device-desc {
+            font-size: 13px;
+            color: #888;
+            line-height: 1.5;
+        }
+
+        .auto-detect {
+            margin-top: 36px;
+            padding: 14px 28px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .auto-detect:hover {
+            background: rgba(255,255,255,0.1);
+            color: #ffd200;
+            border-color: #ffd200;
+        }
+        .auto-detect .hint {
+            font-size: 11px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 500px) {
+            .device-options { flex-direction: column; align-items: center; }
+            .device-card { width: 100%; max-width: 280px; }
+            h1 { font-size: 28px; }
+            .logo { font-size: 48px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="landing-container">
+        <div class="logo">⚔️</div>
+        <h1>卡牌对战</h1>
+        <p class="tagline">联机对战 · 回合制 · 三张牌</p>
+
+        <div class="device-options">
+            <a href="/index.html?device=mobile" class="device-card" id="cardMobile">
+                <span class="device-icon">📱</span>
+                <div class="device-name">手机版</div>
+                <div class="device-desc">竖屏优化<br>触控友好<br>大按钮大字体</div>
+            </a>
+            <a href="/index.html?device=desktop" class="device-card" id="cardDesktop">
+                <span class="device-icon">💻</span>
+                <div class="device-name">电脑版</div>
+                <div class="device-desc">宽屏布局<br>键鼠操作<br>信息更密集</div>
+            </a>
+        </div>
+
+        <button class="auto-detect" onclick="autoSelect()">
+            🔍 自动检测
+            <div class="hint">根据你的屏幕自动选择最佳版本</div>
+        </button>
+
+    </div>
+
+    <script>
+        function autoSelect() {
+            const isMobile = /Android|iPhone|iPad|iPod|webOS/i.test(navigator.userAgent) || window.innerWidth < 768;
+            window.location.href = '/index.html?device=' + (isMobile ? 'mobile' : 'desktop');
+        }
+
+        // 预高亮推荐选项
+        (function() {
+            const isMobile = /Android|iPhone|iPad|iPod|webOS/i.test(navigator.userAgent) || window.innerWidth < 768;
+            const card = document.getElementById(isMobile ? 'cardMobile' : 'cardDesktop');
+            if (card) {
+                card.style.borderColor = '#ffd200';
+                card.style.background = 'rgba(255,210,0,0.06)';
+                const badge = document.createElement('div');
+                badge.style.cssText = 'font-size:11px;color:#ffd200;margin-top:8px;';
+                badge.textContent = '⭐ 推荐';
+                card.appendChild(badge);
+            }
+        })();
+    </script>
+</body>
+</html>
